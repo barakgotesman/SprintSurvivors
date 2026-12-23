@@ -22,11 +22,15 @@ export type RunStatus =
 /** Parameters for starting a run (the `startRun` command). */
 export interface RunConfig {
   readonly seed: number;
+  /** Play itself behind the menu: no input, cannot be lost, restarts when it ends. */
+  readonly demo?: boolean;
 }
 
 /** Settings sent to the engine (the `applySettings` command). */
 export interface EngineSettings {
   readonly reducedMotion: boolean;
+  readonly screenShake: boolean;
+  readonly damageNumbers: boolean;
 }
 
 /** Position of the on-screen joystick, read by the joystick view every frame. */

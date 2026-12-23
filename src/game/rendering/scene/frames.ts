@@ -1,12 +1,16 @@
-import { ENEMY_IDS } from '@/game/content';
-import { CODE_GLYPHS, DIRECTIONS, characterKey } from '../sprites';
-import type { Frame, PropKind, SpriteAtlas } from '../sprites';
+import { CODE_GLYPHS, RIGS, partKey } from '../sprites';
+import type { Frame, PropKind, RigDef, SpriteAtlas } from '../sprites';
+
+/** A character puppet with the atlas frame of each of its parts, in the same order. */
+export interface RigFrames {
+  readonly def: RigDef;
+  readonly frames: readonly Frame[];
+}
 
 /** Every frame the renderer draws, looked up once so the per-frame code only indexes arrays. */
 export interface FrameTable {
-  /** Teammate frames: `enemies[kindIndex][direction]`. */
-  readonly enemies: readonly (readonly Frame[])[];
-  readonly player: readonly Frame[];
+  /** Character puppets by rig key: "player" and every teammate id. */
+  readonly rigs: Readonly<Record<string, RigFrames>>;
   readonly props: Readonly<Record<PropKind, Frame>>;
   readonly glyphs: readonly Frame[];
   readonly gem: Frame;
@@ -19,6 +23,8 @@ export interface FrameTable {
   readonly hpBack: Frame;
   readonly hpFill: Frame;
   readonly hpLow: Frame;
+  /** Damage-number digits: normal (white) and big (gold), indexed 0 to 9. */
+  readonly digits: { readonly normal: readonly Frame[]; readonly big: readonly Frame[] };
 }
 
 /**
@@ -46,10 +52,12 @@ function need(atlas: SpriteAtlas, key: string): Frame {
  * @throws {Error} When any sprite is missing.
  */
 export function resolveFrames(atlas: SpriteAtlas): FrameTable {
-  const directions = Array.from({ length: DIRECTIONS }, (_, d) => d);
+  const rigs: Record<string, RigFrames> = {};
+  for (const [key, def] of Object.entries(RIGS)) {
+    rigs[key] = { def, frames: def.parts.map((part) => need(atlas, partKey(key, part.key))) };
+  }
   return {
-    enemies: ENEMY_IDS.map((id) => directions.map((d) => need(atlas, characterKey(id, d)))),
-    player: directions.map((d) => need(atlas, characterKey('player', d))),
+    rigs,
     props: {
       desk: need(atlas, 'prop:desk'),
       plant: need(atlas, 'prop:plant'),
@@ -67,5 +75,18 @@ export function resolveFrames(atlas: SpriteAtlas): FrameTable {
     hpBack: need(atlas, 'hp:back'),
     hpFill: need(atlas, 'hp:fill'),
     hpLow: need(atlas, 'hp:low'),
+    digits: {
+      normal: directions10().map((d) => need(atlas, `digit:${String(d)}`)),
+      big: directions10().map((d) => need(atlas, `digitGold:${String(d)}`)),
+    },
   };
+}
+
+/**
+ * The digits 0 to 9.
+ *
+ * @returns An array of the ten digits.
+ */
+function directions10(): number[] {
+  return Array.from({ length: 10 }, (_, d) => d);
 }

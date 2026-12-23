@@ -19,9 +19,11 @@ export function App(): ReactElement {
   const screen = useUiStore((state) => state.screen);
   const go = useUiStore((state) => state.go);
   const reducedMotion = useSettingsStore((state) => state.reducedMotion);
+  const screenShake = useSettingsStore((state) => state.screenShake);
+  const damageNumbers = useSettingsStore((state) => state.damageNumbers);
   useEffect(() => {
-    engine.applySettings({ reducedMotion });
-  }, [reducedMotion]);
+    engine.applySettings({ reducedMotion, screenShake, damageNumbers });
+  }, [reducedMotion, screenShake, damageNumbers]);
   return (
     <ErrorBoundary
       onReset={() => {

@@ -21,7 +21,11 @@ class EngineClient {
   private controller: RunController | undefined;
   /** Bumped on every start and stop, so a slow start that was cancelled cleans up after itself. */
   private token = 0;
-  private settings: EngineSettings = { reducedMotion: false };
+  private settings: EngineSettings = {
+    reducedMotion: false,
+    screenShake: true,
+    damageNumbers: true,
+  };
 
   /**
    * Starts a run on a canvas (the `startRun` command). Any run in progress is stopped first.
@@ -40,7 +44,7 @@ class EngineClient {
       }
       const controller = await Controller.start(
         canvas,
-        { seed: config.seed },
+        { seed: config.seed, demo: config.demo ?? false },
         {
           onSnapshot: (snapshot) => {
             useRunStore.getState().setSnapshot(snapshot);

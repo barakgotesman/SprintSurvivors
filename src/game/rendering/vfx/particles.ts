@@ -6,6 +6,10 @@ const PUFF = 0;
 const BIT = 1;
 const RING_BLUE = 2;
 const RING_ORANGE = 3;
+const DUST = 4;
+
+/** How long a dust puff lasts, in seconds. */
+const DUST_SECONDS = 0.4;
 
 /** How long a shockwave or strike ring takes to expand and fade, in seconds. */
 const RING_SECONDS = 0.4;
@@ -91,6 +95,18 @@ export class ParticlePool {
   }
 
   /**
+   * Spawns a small faint puff of dust, as kicked up by the walking player.
+   *
+   * @param x - World x.
+   * @param y - World y (sim y).
+   * @param scale - Size multiplier.
+   */
+  public spawnDust(x: number, y: number, scale: number): void {
+    const i = this.take(DUST, x, y, DUST_SECONDS);
+    this.scale[i] = scale;
+  }
+
+  /**
    * Spawns an expanding ring: blue for Force Push, orange for a Stack Overflow strike.
    *
    * @param x - World x.
@@ -171,14 +187,27 @@ export class ParticlePool {
     if (kind === PUFF) {
       const grow = (this.scale[i] ?? 1) * (1.8 - t * 0.8);
       layer.push(frames.puff, x, y, grow, grow, 0, t);
+    } else if (kind === DUST) {
+      const grow = (this.scale[i] ?? 1) * (1.2 + (1 - t) * 0.9);
+      layer.push(frames.puff, x, y, grow, grow, 0, t * 0.4);
     } else if (kind === BIT) {
       layer.push(frames.bit, x, y, 1, 1, this.rotation[i] ?? 0, t);
     } else {
-      // A ring expands from a third of its size to full while it fades out.
-      const frame = kind === RING_ORANGE ? frames.ringOrange : frames.ringBlue;
-      const size = ((this.scale[i] ?? 1) / frame.width) * (0.35 + 0.65 * (1 - t));
-      layer.push(frame, x, y, size, size, 0, t);
+      this.drawRing(layer, kind === RING_ORANGE ? frames.ringOrange : frames.ringBlue, i, t);
     }
+  }
+
+  /**
+   * Adds one ring: it expands from a third of its size to full while it fades out.
+   *
+   * @param layer - The layer to draw into.
+   * @param frame - The ring sprite.
+   * @param i - The particle's slot.
+   * @param t - Remaining life as a fraction, 1 at the start and 0 at the end.
+   */
+  private drawRing(layer: SpriteLayer, frame: Frame, i: number, t: number): void {
+    const size = ((this.scale[i] ?? 1) / frame.width) * (0.35 + 0.65 * (1 - t));
+    layer.push(frame, this.x[i] ?? 0, this.y[i] ?? 0, size, size, 0, t);
   }
 
   /**

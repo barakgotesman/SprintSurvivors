@@ -1,4 +1,5 @@
 export { FixedStepClock } from './clock';
+export { demoDirection } from './demo';
 export { RunController } from './lifecycle';
 export type { RunCallbacks, RunOptions, RunSettings } from './lifecycle';
 export { GameLoop } from './loop';

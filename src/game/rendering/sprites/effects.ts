@@ -24,6 +24,9 @@ export const DUCK_SIZE = 32;
 /** Canvas size of a shockwave or strike ring in design units. */
 export const RING_SIZE = 64;
 
+/** Canvas size of one damage-number digit in design units. */
+export const DIGIT_SIZE = { w: 18, h: 24 } as const;
+
 /** Canvas size of a paper-bit particle in design units. */
 export const BIT_SIZE = { w: 8, h: 6 } as const;
 
@@ -218,4 +221,26 @@ export function paintRing(g: CanvasRenderingContext2D, rgb: string): void {
   g.beginPath();
   g.arc(0, 0, radius, 0, Math.PI * 2);
   g.fill();
+}
+
+/**
+ * One digit for floating damage numbers: chunky rounded numeral with a dark outline.
+ *
+ * @param g - Canvas context, origin at the sprite centre.
+ * @param digit - The digit to draw, 0 to 9.
+ * @param gold - True for the gold colour used on heavy hits.
+ */
+export function paintDigit(g: CanvasRenderingContext2D, digit: number, gold: boolean): void {
+  g.font = '22px "Lilita One", "Arial Rounded MT Bold", sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineJoin = 'round';
+  g.lineWidth = 4.5;
+  g.strokeStyle = 'rgba(14,16,48,.95)';
+  g.strokeText(String(digit), 0, 1);
+  const gradient = g.createLinearGradient(0, -10, 0, 10);
+  gradient.addColorStop(0, gold ? '#FFF6B8' : '#FFFFFF');
+  gradient.addColorStop(1, gold ? '#FFC21F' : '#D6DEFF');
+  g.fillStyle = gradient;
+  g.fillText(String(digit), 0, 1);
 }

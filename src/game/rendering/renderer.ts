@@ -2,15 +2,25 @@ import { Scene, WebGLRenderer } from 'three';
 import type { SimEvent, World } from '@/game/sim';
 import { FloorLayer, VignetteLayer } from './instancing/backdrop';
 import { createAtlasTexture } from './instancing/spriteLayer';
-import { CameraRig, interpolate } from './scene/camera';
+import { CameraRig, interpolate, viewSizeFor } from './scene/camera';
 import { EntityDrawer } from './scene/entityDrawer';
 import { resolveFrames } from './scene/frames';
-import { buildAtlas, buildFloorTexture, loadSpriteFonts } from './sprites';
+import { decayShake, shakeOffset } from './scene/shake';
+import { buildAtlas, buildFloorTexture, chooseBakeSettings, loadSpriteFonts } from './sprites';
 
 /** Highest device pixel ratio rendered; above this the extra detail is not worth the fill cost. */
 const MAX_PIXEL_RATIO = 2;
 /** Draw order of the vignette: above the world, below the HUD sprites. */
 const VIGNETTE_ORDER = 7;
+/** Textures are sampled at an angle only a little, so a low anisotropy is plenty. */
+const MAX_ANISOTROPY = 4;
+/** Screens narrower than this (CSS pixels) count as small devices for memory purposes. */
+const SMALL_SCREEN_PX = 700;
+/** Camera shake strength in world units for each kind of impact. */
+const SHAKE_HIT = 0.3;
+const SHAKE_BLAST = 0.2;
+/** Below this share of max HP the screen edge pulses red. */
+const LOW_HP_FRACTION = 0.35;
 /** Background colour while the floor texture is not drawn. */
 const CLEAR_COLOR = 0x14161f;
 
@@ -20,8 +30,12 @@ export interface RendererOptions {
   readonly onContextLost?: () => void;
   /** Called when the GPU is back and drawing can resume. */
   readonly onContextRestored?: () => void;
-  /** Turns off the red hurt flash for players who asked for less motion. */
+  /** Turns off the red hurt flash and the camera shake for players who asked for less motion. */
   readonly reducedMotion?: boolean;
+  /** Camera shake on impacts (default on). */
+  readonly screenShake?: boolean;
+  /** Floating damage numbers (default on). */
+  readonly damageNumbers?: boolean;
 }
 
 /**
@@ -33,6 +47,10 @@ export class GameRenderer {
   private readonly rig = new CameraRig();
   private lost = false;
   private reducedMotion: boolean;
+  private screenShake: boolean;
+  private shake = 0;
+  private clock = 0;
+  private readonly shakeAt = { x: 0, y: 0 };
 
   /**
    * Use `GameRenderer.create`; the constructor expects everything to be built already.
@@ -59,6 +77,8 @@ export class GameRenderer {
       this.scene.add(layer.mesh);
     }
     this.reducedMotion = options.reducedMotion ?? false;
+    this.screenShake = options.screenShake ?? true;
+    drawer.setDamageNumbers(options.damageNumbers ?? true);
     canvas.addEventListener('webglcontextlost', this.handleLost);
     canvas.addEventListener('webglcontextrestored', this.handleRestored);
   }
@@ -76,8 +96,6 @@ export class GameRenderer {
     options: RendererOptions = {},
   ): Promise<GameRenderer> {
     await loadSpriteFonts();
-    const atlas = buildAtlas();
-    const floorTexture = buildFloorTexture();
     const renderer = new WebGLRenderer({
       canvas,
       antialias: false,
@@ -85,7 +103,23 @@ export class GameRenderer {
       powerPreference: 'high-performance',
     });
     renderer.setClearColor(CLEAR_COLOR);
+    // Paint the sprites as sharply as this screen can show: a dense desktop screen gets a bigger
+    // atlas than a phone, which stays small to save memory.
+    const width = canvas.clientWidth || window.innerWidth;
+    const height = canvas.clientHeight || window.innerHeight;
+    const ratio = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
+    const smallDevice =
+      window.matchMedia('(pointer: coarse)').matches || Math.min(width, height) < SMALL_SCREEN_PX;
+    const bake = chooseBakeSettings(
+      viewSizeFor(width, height).pixelsPerUnit,
+      ratio,
+      renderer.capabilities.maxTextureSize,
+      smallDevice,
+    );
+    const atlas = buildAtlas(bake);
+    const floorTexture = buildFloorTexture(atlas.settings.bakeScale);
     const texture = createAtlasTexture(atlas.canvas);
+    texture.anisotropy = Math.min(MAX_ANISOTROPY, renderer.capabilities.getMaxAnisotropy());
     const floor = new FloorLayer(floorTexture.canvas, floorTexture.worldSize);
     const vignette = new VignetteLayer(VIGNETTE_ORDER);
     // Particles are visual only, so plain Math.random is fine here (the sim never sees it).
@@ -118,13 +152,36 @@ export class GameRenderer {
   }
 
   /**
-   * Hands this tick's sim events to the effects.
+   * Turns camera shake on or off.
+   *
+   * @param enabled - True to shake on impacts.
+   */
+  public setScreenShake(enabled: boolean): void {
+    this.screenShake = enabled;
+  }
+
+  /**
+   * Turns floating damage numbers on or off.
+   *
+   * @param visible - True to show them.
+   */
+  public setDamageNumbers(visible: boolean): void {
+    this.drawer.setDamageNumbers(visible);
+  }
+
+  /**
+   * Hands this tick's sim events to the effects and adds camera shake for impacts.
    *
    * @param events - Events from `step`.
    */
   public handleEvents(events: readonly SimEvent[]): void {
     for (const event of events) {
       this.drawer.handleEvent(event);
+      if (event.type === 'playerHit') {
+        this.shake = Math.max(this.shake, SHAKE_HIT);
+      } else if (event.type === 'shockwave') {
+        this.shake = Math.max(this.shake, SHAKE_BLAST);
+      }
     }
   }
 
@@ -143,12 +200,30 @@ export class GameRenderer {
     const x = interpolate(player.prevX, player.x, alpha);
     const y = interpolate(player.prevY, player.y, alpha);
     const view = this.rig.size;
-    this.rig.lookAt(x, y);
-    this.floor.update(x, y, view.width, view.height);
+    this.clock += dt;
+    this.shake = decayShake(this.shake, dt);
+    const shaking = this.screenShake && !this.reducedMotion;
+    const offset = shakeOffset(shaking ? this.shake : 0, this.clock, this.shakeAt);
+    this.rig.lookAt(x + offset.x, y + offset.y);
+    this.floor.update(x + offset.x, y + offset.y, view.width, view.height);
     this.drawer.draw(world, alpha, dt, EntityDrawer.boundsAround(x, y, view.width, view.height));
-    const hurt = this.reducedMotion ? 0 : this.drawer.hurtStrength;
-    this.vignette.update(x, y, view.width, view.height, hurt);
+    this.vignette.update(x, y, view.width, view.height, this.edgeFlash(player.hp / player.maxHp));
     this.renderer.render(this.scene, this.rig.camera);
+  }
+
+  /**
+   * Strength of the red glow at the screen edge: a flash when hit, and a slow pulse while HP is
+   * low. Both are skipped for players who asked for less motion.
+   *
+   * @param hpFraction - Player HP as a fraction of max, 0 to 1.
+   * @returns The glow strength, 0 to 1.
+   */
+  private edgeFlash(hpFraction: number): number {
+    if (this.reducedMotion) {
+      return 0;
+    }
+    const pulse = hpFraction < LOW_HP_FRACTION ? 0.18 + 0.12 * Math.sin(this.clock * 5) : 0;
+    return Math.max(this.drawer.hurtStrength, pulse);
   }
 
   /** Frees every GPU resource and listener. Safe to call once, when the run ends. */

@@ -3,6 +3,7 @@ import { createSim, step } from '@/game/sim';
 import type { SimCommand, SimEvent, Sim } from '@/game/sim';
 import { InputController } from '@/input';
 import type { JoystickView } from '@/input';
+import { demoDirection } from './demo';
 import { GameLoop } from './loop';
 import { buildSnapshot, buildSummary } from './snapshot';
 import type { RunSnapshot, RunSummary } from './snapshot';
@@ -13,6 +14,8 @@ const SNAPSHOT_INTERVAL_MS = 100;
 /** Settings the engine reacts to, sent from the UI as a command. */
 export interface RunSettings {
   readonly reducedMotion: boolean;
+  readonly screenShake: boolean;
+  readonly damageNumbers: boolean;
 }
 
 /** What a new run needs. */
@@ -20,6 +23,11 @@ export interface RunOptions {
   /** Seed for every random choice in the run. */
   readonly seed: number;
   readonly playerCount?: number;
+  /**
+   * Demo mode for the menu background: an autopilot walks and picks cards, the player cannot die,
+   * the run restarts when it ends, and no input or end-of-run report is used.
+   */
+  readonly demo?: boolean;
 }
 
 /** What the engine tells the UI. The UI never reads the sim directly. */
@@ -40,9 +48,11 @@ export interface RunCallbacks {
  * leaving a screen twice is harmless and no loop or listener is left behind.
  */
 export class RunController {
-  private readonly sim: Sim;
+  private sim: Sim;
   private readonly loop: GameLoop;
-  private readonly input: InputController;
+  private readonly input: InputController | undefined;
+  private readonly demo: boolean;
+  private readonly demoMove = { x: 0, y: 0 };
   private readonly resizeObserver: ResizeObserver;
   private kills = 0;
   private ended = false;
@@ -62,11 +72,13 @@ export class RunController {
   private constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly renderer: GameRenderer,
-    options: RunOptions,
+    private readonly options: RunOptions,
     private readonly callbacks: RunCallbacks,
   ) {
+    this.demo = options.demo ?? false;
     this.sim = createSim({ seed: options.seed, playerCount: options.playerCount ?? 1 });
-    this.input = new InputController(canvas);
+    // The demo plays itself, so it must not listen for keys or touches meant for the menu.
+    this.input = this.demo ? undefined : new InputController(canvas);
     this.loop = new GameLoop({
       update: () => {
         this.guard(() => {
@@ -105,6 +117,8 @@ export class RunController {
     const ref: { current?: RunController } = {};
     const renderer = await GameRenderer.create(canvas, {
       reducedMotion: settings.reducedMotion,
+      screenShake: settings.screenShake,
+      damageNumbers: settings.damageNumbers,
       onContextLost: () => {
         ref.current?.pause();
       },
@@ -131,7 +145,16 @@ export class RunController {
    * @returns The joystick's current state.
    */
   public joystick(): JoystickView {
-    return this.input.joystick();
+    return (
+      this.input?.joystick() ?? {
+        active: false,
+        originX: 0,
+        originY: 0,
+        dx: 0,
+        dy: 0,
+        radius: 1,
+      }
+    );
   }
 
   /** Pauses the simulation and tells the UI right away. */
@@ -156,6 +179,8 @@ export class RunController {
    */
   public applySettings(settings: RunSettings): void {
     this.renderer.setReducedMotion(settings.reducedMotion);
+    this.renderer.setScreenShake(settings.screenShake);
+    this.renderer.setDamageNumbers(settings.damageNumbers);
   }
 
   /**
@@ -176,7 +201,7 @@ export class RunController {
     this.tornDown = true;
     this.loop.stop();
     this.resizeObserver.disconnect();
-    this.input.dispose();
+    this.input?.dispose();
     this.renderer.dispose();
   }
 
@@ -191,10 +216,13 @@ export class RunController {
 
   /** One fixed tick: read input, step the sim, react to what happened. */
   private update(): void {
-    const intent = this.input.intent();
+    const intent = this.demo ? this.autopilot() : (this.input?.intent() ?? { x: 0, y: 0 });
     const commands: SimCommand[] = [
       { type: 'setIntent', playerIndex: 0, x: intent.x, y: intent.y },
     ];
+    if (this.demo && this.sim.world.choices.length > 0) {
+      this.pendingPick = 0;
+    }
     if (this.pendingPick >= 0) {
       commands.push({ type: 'chooseUpgrade', playerIndex: 0, choiceIndex: this.pendingPick });
       this.pendingPick = -1;
@@ -220,10 +248,35 @@ export class RunController {
         this.publish();
       }
     }
+    if (this.demo) {
+      this.keepDemoGoing();
+      return;
+    }
     if (!this.ended && this.sim.world.outcome !== 'running') {
       this.ended = true;
       this.publish();
       this.callbacks.onEnd(buildSummary(this.sim.world, this.kills));
+    }
+  }
+
+  /**
+   * The demo player's movement. Also keeps the demo player alive: this is a menu background, so
+   * nobody should ever see a defeat behind the title.
+   *
+   * @returns The direction to walk.
+   */
+  private autopilot(): { x: number; y: number } {
+    const player = this.sim.world.players[0];
+    if (player) {
+      player.hp = player.maxHp;
+    }
+    return demoDirection(this.sim.world.tick, this.demoMove);
+  }
+
+  /** Starts a fresh demo run when the current one is over, so the menu scene never stops. */
+  private keepDemoGoing(): void {
+    if (this.sim.world.outcome !== 'running') {
+      this.sim = createSim({ seed: this.options.seed + this.sim.world.tick });
     }
   }
 
@@ -236,7 +289,7 @@ export class RunController {
   private render(alpha: number, seconds: number): void {
     this.renderer.render(this.sim.world, alpha, seconds);
     const now = performance.now();
-    if (now - this.lastSnapshotAt >= SNAPSHOT_INTERVAL_MS) {
+    if (!this.demo && now - this.lastSnapshotAt >= SNAPSHOT_INTERVAL_MS) {
       this.publish();
     }
   }

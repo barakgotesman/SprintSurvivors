@@ -4,7 +4,13 @@ import { create } from 'zustand';
 interface SettingsState {
   /** Turns off motion-heavy effects such as the red hurt flash. */
   readonly reducedMotion: boolean;
+  /** Camera shake on impacts. */
+  readonly screenShake: boolean;
+  /** Floating damage numbers. */
+  readonly damageNumbers: boolean;
   setReducedMotion: (value: boolean) => void;
+  setScreenShake: (value: boolean) => void;
+  setDamageNumbers: (value: boolean) => void;
 }
 
 /**
@@ -23,7 +29,15 @@ function systemPrefersReducedMotion(): boolean {
 /** Settings the player can change. */
 export const useSettingsStore = create<SettingsState>()((set) => ({
   reducedMotion: systemPrefersReducedMotion(),
+  screenShake: true,
+  damageNumbers: true,
   setReducedMotion: (value) => {
     set({ reducedMotion: value });
+  },
+  setScreenShake: (value) => {
+    set({ screenShake: value });
+  },
+  setDamageNumbers: (value) => {
+    set({ damageNumbers: value });
   },
 }));
