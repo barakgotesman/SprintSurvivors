@@ -32,6 +32,7 @@ export class GameRenderer {
   private readonly scene = new Scene();
   private readonly rig = new CameraRig();
   private lost = false;
+  private reducedMotion: boolean;
 
   /**
    * Use `GameRenderer.create`; the constructor expects everything to be built already.
@@ -57,6 +58,7 @@ export class GameRenderer {
     for (const layer of drawer.layers) {
       this.scene.add(layer.mesh);
     }
+    this.reducedMotion = options.reducedMotion ?? false;
     canvas.addEventListener('webglcontextlost', this.handleLost);
     canvas.addEventListener('webglcontextrestored', this.handleRestored);
   }
@@ -107,6 +109,15 @@ export class GameRenderer {
   }
 
   /**
+   * Turns the red hurt flash (and other motion-heavy effects) off or on while playing.
+   *
+   * @param reducedMotion - True when the player asked for less motion.
+   */
+  public setReducedMotion(reducedMotion: boolean): void {
+    this.reducedMotion = reducedMotion;
+  }
+
+  /**
    * Hands this tick's sim events to the effects.
    *
    * @param events - Events from `step`.
@@ -135,7 +146,7 @@ export class GameRenderer {
     this.rig.lookAt(x, y);
     this.floor.update(x, y, view.width, view.height);
     this.drawer.draw(world, alpha, dt, EntityDrawer.boundsAround(x, y, view.width, view.height));
-    const hurt = this.options.reducedMotion ? 0 : this.drawer.hurtStrength;
+    const hurt = this.reducedMotion ? 0 : this.drawer.hurtStrength;
     this.vignette.update(x, y, view.width, view.height, hurt);
     this.renderer.render(this.scene, this.rig.camera);
   }

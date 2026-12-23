@@ -16,6 +16,11 @@ export default defineConfig({
     strictPort: true,
     host: true,
   },
+  build: {
+    // The lazy engine chunk (Three.js, the sim and the renderer) is about 580 kB and loads only
+    // when a run starts. The menu chunk has its own strict budget in scripts/check-bundle-budget.mjs.
+    chunkSizeWarningLimit: 700,
+  },
   test: {
     // Pure logic runs in Node. DOM tests opt in per file with a `@vitest-environment` docblock.
     environment: 'node',

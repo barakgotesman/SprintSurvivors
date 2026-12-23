@@ -1,0 +1,245 @@
+import { GameRenderer } from '@/game/rendering';
+import { createSim, step } from '@/game/sim';
+import type { SimCommand, SimEvent, Sim } from '@/game/sim';
+import { InputController } from '@/input';
+import type { JoystickView } from '@/input';
+import { GameLoop } from './loop';
+import { buildSnapshot, buildSummary } from './snapshot';
+import type { RunSnapshot, RunSummary } from './snapshot';
+
+/** Minimum time between snapshots for the UI, in milliseconds (about ten per second). */
+const SNAPSHOT_INTERVAL_MS = 100;
+
+/** Settings the engine reacts to, sent from the UI as a command. */
+export interface RunSettings {
+  readonly reducedMotion: boolean;
+}
+
+/** What a new run needs. */
+export interface RunOptions {
+  /** Seed for every random choice in the run. */
+  readonly seed: number;
+  readonly playerCount?: number;
+}
+
+/** What the engine tells the UI. The UI never reads the sim directly. */
+export interface RunCallbacks {
+  /** A fresh snapshot, about ten times a second and on every pause or resume. */
+  readonly onSnapshot: (snapshot: RunSnapshot) => void;
+  /** The player gained a level. */
+  readonly onLevelUp: (level: number) => void;
+  /** The run was won or lost. Called once. */
+  readonly onEnd: (summary: RunSummary) => void;
+  /** Something broke. The engine has already torn itself down. */
+  readonly onError: (error: Error) => void;
+}
+
+/**
+ * One run, from "start" to "teardown": it owns the simulation, the renderer, the input and the
+ * loop, and talks to the UI only through callbacks and a few commands. Teardown is idempotent, so
+ * leaving a screen twice is harmless and no loop or listener is left behind.
+ */
+export class RunController {
+  private readonly sim: Sim;
+  private readonly loop: GameLoop;
+  private readonly input: InputController;
+  private readonly resizeObserver: ResizeObserver;
+  private kills = 0;
+  private ended = false;
+  private tornDown = false;
+  private lastSnapshotAt = 0;
+
+  /**
+   * Use `RunController.start`; the constructor expects a ready renderer.
+   *
+   * @param canvas - The canvas being drawn into.
+   * @param renderer - The ready renderer.
+   * @param options - Seed and player count.
+   * @param callbacks - Where to report to.
+   */
+  private constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private readonly renderer: GameRenderer,
+    options: RunOptions,
+    private readonly callbacks: RunCallbacks,
+  ) {
+    this.sim = createSim({ seed: options.seed, playerCount: options.playerCount ?? 1 });
+    this.input = new InputController(canvas);
+    this.loop = new GameLoop({
+      update: () => {
+        this.guard(() => {
+          this.update();
+        });
+      },
+      render: (alpha, seconds) => {
+        this.guard(() => {
+          this.render(alpha, seconds);
+        });
+      },
+    });
+    this.resizeObserver = new ResizeObserver(this.resize);
+    this.resizeObserver.observe(canvas);
+    this.resize();
+    this.loop.start();
+  }
+
+  /**
+   * Creates the renderer (this paints the sprites, so it takes a moment) and starts the run.
+   *
+   * @param canvas - The canvas to draw into.
+   * @param options - Seed and player count.
+   * @param callbacks - Where to report to.
+   * @param settings - Current settings.
+   * @returns The running controller.
+   * @throws {Error} When WebGL is unavailable.
+   */
+  public static async start(
+    canvas: HTMLCanvasElement,
+    options: RunOptions,
+    callbacks: RunCallbacks,
+    settings: RunSettings,
+  ): Promise<RunController> {
+    // The renderer's context-loss callbacks need the controller, which needs the renderer.
+    const ref: { current?: RunController } = {};
+    const renderer = await GameRenderer.create(canvas, {
+      reducedMotion: settings.reducedMotion,
+      onContextLost: () => {
+        ref.current?.pause();
+      },
+      onContextRestored: () => {
+        ref.current?.resume();
+      },
+    });
+    ref.current = new RunController(canvas, renderer, options, callbacks);
+    return ref.current;
+  }
+
+  /**
+   * Whether the run is paused.
+   *
+   * @returns True while paused.
+   */
+  public get paused(): boolean {
+    return this.loop.isPaused;
+  }
+
+  /**
+   * Where to draw the on-screen joystick.
+   *
+   * @returns The joystick's current state.
+   */
+  public joystick(): JoystickView {
+    return this.input.joystick();
+  }
+
+  /** Pauses the simulation and tells the UI right away. */
+  public pause(): void {
+    this.loop.pause();
+    this.publish();
+  }
+
+  /** Resumes after a pause (does nothing once the run has ended). */
+  public resume(): void {
+    if (this.ended) {
+      return;
+    }
+    this.loop.resume();
+    this.publish();
+  }
+
+  /**
+   * Applies changed settings to the running engine.
+   *
+   * @param settings - The new settings.
+   */
+  public applySettings(settings: RunSettings): void {
+    this.renderer.setReducedMotion(settings.reducedMotion);
+  }
+
+  /** Stops the loop and frees everything. Safe to call more than once. */
+  public teardown(): void {
+    if (this.tornDown) {
+      return;
+    }
+    this.tornDown = true;
+    this.loop.stop();
+    this.resizeObserver.disconnect();
+    this.input.dispose();
+    this.renderer.dispose();
+  }
+
+  /** Fits the renderer to the canvas size. */
+  private readonly resize = (): void => {
+    this.renderer.resize(
+      this.canvas.clientWidth,
+      this.canvas.clientHeight,
+      window.devicePixelRatio,
+    );
+  };
+
+  /** One fixed tick: read input, step the sim, react to what happened. */
+  private update(): void {
+    const intent = this.input.intent();
+    const commands: SimCommand[] = [
+      { type: 'setIntent', playerIndex: 0, x: intent.x, y: intent.y },
+    ];
+    const events = step(this.sim, commands);
+    this.renderer.handleEvents(events);
+    this.react(events);
+  }
+
+  /**
+   * Counts kills, announces level-ups and detects the end of the run.
+   *
+   * @param events - Events from the tick that just ran.
+   */
+  private react(events: readonly SimEvent[]): void {
+    for (const event of events) {
+      if (event.type === 'enemyKilled') {
+        this.kills++;
+      } else if (event.type === 'levelUp') {
+        this.callbacks.onLevelUp(event.level);
+      }
+    }
+    if (!this.ended && this.sim.world.outcome !== 'running') {
+      this.ended = true;
+      this.publish();
+      this.callbacks.onEnd(buildSummary(this.sim.world, this.kills));
+    }
+  }
+
+  /**
+   * Draws a frame and publishes a snapshot when one is due.
+   *
+   * @param alpha - Position between the last two ticks.
+   * @param seconds - Real time since the last frame.
+   */
+  private render(alpha: number, seconds: number): void {
+    this.renderer.render(this.sim.world, alpha, seconds);
+    const now = performance.now();
+    if (now - this.lastSnapshotAt >= SNAPSHOT_INTERVAL_MS) {
+      this.publish();
+    }
+  }
+
+  /** Sends a snapshot to the UI. */
+  private publish(): void {
+    this.lastSnapshotAt = performance.now();
+    this.callbacks.onSnapshot(buildSnapshot(this.sim.world, this.kills, this.loop.isPaused));
+  }
+
+  /**
+   * Runs engine code and turns any exception into a clean shutdown and an error for the UI, so a
+   * bug never leaves a loop running behind an error screen.
+   *
+   * @param work - The code to run.
+   */
+  private guard(work: () => void): void {
+    try {
+      work();
+    } catch (error) {
+      this.teardown();
+      this.callbacks.onError(error instanceof Error ? error : new Error(String(error)));
+    }
+  }
+}

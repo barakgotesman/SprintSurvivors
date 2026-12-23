@@ -11,3 +11,4 @@ export type { Outcome, PlayerState, SimConfig, WeaponSlot, World } from './state
 export { stateHash } from './stateHash';
 export { PIPELINE } from './systems/pipeline';
 export type { PipelineEntry } from './systems/pipeline';
+export { xpToNext } from './systems/leveling';

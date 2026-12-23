@@ -1,12 +1,20 @@
 import type { ReactElement } from 'react';
 import { ui } from '@/strings';
 
+/** Props for the menu screen. */
+interface MenuScreenProps {
+  /** Start a sprint. */
+  readonly onStart: () => void;
+}
+
 /**
- * Placeholder title screen. The Start button stays disabled until the run exists (phase 4).
+ * The title screen: the game's name and one big button.
  *
+ * @param props - The screen's props.
+ * @param props.onStart - Called when the player taps Start.
  * @returns The menu screen, sized for a phone in portrait and centred on larger screens.
  */
-export function MenuScreen(): ReactElement {
+export function MenuScreen({ onStart }: MenuScreenProps): ReactElement {
   return (
     <main className="mx-auto flex h-full w-full max-w-[430px] flex-col items-center justify-center gap-8 px-6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       <div className="text-center">
@@ -17,11 +25,10 @@ export function MenuScreen(): ReactElement {
       </div>
       <button
         type="button"
-        disabled
-        className="min-h-12 w-full rounded-xl border border-white/20 bg-gradient-to-b from-glass-top to-glass px-6 py-3 font-display text-2xl text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_14px_rgba(0,0,0,0.4)] disabled:opacity-60"
+        onClick={onStart}
+        className="min-h-14 w-full rounded-xl border border-white/20 bg-gradient-to-b from-glass-top to-glass px-6 pt-3 pb-2.5 font-display text-3xl text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_6px_14px_rgba(0,0,0,0.4)] active:scale-[0.98]"
       >
         {ui.menu.start}
-        <span className="block font-ui text-sm font-semibold text-muted">{ui.menu.startHint}</span>
       </button>
     </main>
   );

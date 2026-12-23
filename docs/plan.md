@@ -193,6 +193,15 @@ Defined once in `src/dev/scenarios.ts`, reused by every phase:
 - A thrown engine error shows the error screen and the loop stops.
 - React Profiler shows the HUD re-rendering at most at the snapshot rate.
 
+**Status: built; playable from the menu at `http://localhost:5180/`.** Results and deviations:
+- **Flow works end to end** (checked in desktop Chrome with no console errors): Menu, Start (lazy-loads the engine chunk, paints the sprites, shows a loading overlay), the run with the real HUD (level badge, glossy XP bar, pause, tasks closed, build slot, sprint clock), pause and resume, run end, Results with the seed, Play again and Menu.
+- **Bundle:** the menu loads 69.8 KB gzip (budget 120 KB) and the budget script confirms no renderer code leaked into it. The engine chunk (Three.js, sim, renderer) is 581 KB, 148 KB gzip, loaded only when a run starts.
+- **Removed the dev playground** (`src/dev`, the `?play` URL): the real app now does everything it did, and keeping two copies of the wiring would drift.
+- **`adapters.ts` was not needed yet:** the renderer is called directly by `RunController`; an adapter list comes back when audio (phase 7) becomes a second consumer of events.
+- **Settings:** only `reducedMotion` is wired (it turns off the red hurt flash) and it lives in memory; saving settings through `storage/` arrives in phase 9.
+- **Bridge commands** are methods on one `engine` object (`startRun`, `stop`, `pause`, `resume`, `applySettings`) instead of a `commands.ts` union; the joystick position is polled by the joystick view each frame rather than going through the 10 Hz snapshot, so it never lags the thumb.
+- **Not verified yet:** the Playwright 50-cycle leak test and the React Profiler check (Playwright browsers are not installed), and an engine-error screen test in a real browser. Unit tests cover the snapshot, run store, settings and UI stores, and the clock.
+
 **Packages:** `framer-motion`. **Not in this phase:** upgrades, meta, sound.
 
 ## Phase 5: Progression loop
