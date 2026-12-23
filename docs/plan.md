@@ -6,7 +6,7 @@ Companion to `CLAUDE.md` section 14 (the phase list) and `docs/design.md` (the l
 - Added **Phase 0, a render spike**, because the riskiest assumption (detailed sprites at 60 fps on a phone through Three.js) was only tested at phase 3.
 - Fixed the rendering design. In v3 a sprite's baked shadow and highlight rotate with the character, so the light "spins". Sprites now use **fixed light** (directional bakes or an unrotated body), with **shadows on their own layer**. One-mesh-per-type also cannot depth-sort across types without alpha artifacts, so all characters share **one atlas mesh, sorted by Y on the CPU**.
 - Moved sprite baking to **build time**. The prototype bakes at runtime with `ctx.filter` blur, which iOS Safari does not reliably support, so soft shadows would turn hard on iPhones.
-- Made the JSDoc rule precise and enforceable without noise, and added formatting, size and complexity limits plus CI.
+- Made the JSDoc rule precise and enforceable without noise, and added formatting, size and complexity limits, all run locally by a pre-commit hook (no hosted CI).
 - Defined the **standard stress scenario** and the performance metric once, so "60 fps" means the same thing in every phase.
 - Added "Not in this phase" lines, the packages each phase introduces, and explicit user review gates.
 
@@ -102,13 +102,19 @@ Defined once in `src/dev/scenarios.ts`, reused by every phase:
 - Vite + React + TypeScript strict + Tailwind; `@/` alias; an `index.ts` per top-level module as its public API.
 - The folder skeleton from CLAUDE.md 4.2. Modules are created only as a phase needs them; the first is the set phase 2 uses.
 - Every tooling rule in section 0, plus `npm run check`.
-- GitHub Actions workflow (`.github/workflows/check.yml`) running `npm run check` on every push and pull request to `main`.
+- Checks run locally, with no hosted CI: `.githooks/pre-commit` runs `npm run check` before every commit, and `npm install` enables it (`prepare` script sets `core.hooksPath`).
 - Vitest; Playwright with `mobile` (390×844) and `desktop` projects.
 - `strings/`, `assets/manifest.ts`, self-hosted fonts (Lilita One, Nunito, JetBrains Mono), Tailwind tokens from `docs/design.md`.
 - `scripts/assets/bake-atlas.ts` promoted from the spike, run by `npm run assets`.
-- `.env.example`, README commands, and a menu-chunk size budget enforced by a script.
+- `.env.example` and a menu-chunk size budget enforced by a script. No README yet: it is written in Phase 11, when the project is finished.
 
 **Exit criteria:** `npm run check` is green. Three deliberate breaks each fail it: a missing JSDoc, a `features/` → `game/sim` import, and `Math.random` inside `game/sim`.
+
+**Status: built.** Deviations from the list above, so nothing is silently dropped:
+- `zustand`, `zod` and `framer-motion` are not installed yet; each arrives in the phase that first uses it (4, 9, 4). `eslint-import-resolver-typescript` was added: without it the layer rule cannot follow `@/` aliases and violations pass silently.
+- Only the modules Phase 1 uses exist (`app`, `assets`, `features/menu`, `lib`, `strings`). Other folders are created when their phase starts; the layer map in `eslint.config.js` already covers all of them.
+- `scripts/assets/bake-atlas.ts` moves to Phase 0 (the spike creates it) and `npm run assets` is added then.
+- No Playwright specs yet; the config and both viewport projects are in place.
 
 **Packages:** `react`, `react-dom`, `vite`, `typescript`, `tailwindcss`, `zustand`, `zod`, `vitest`, `@playwright/test`, `eslint` + `typescript-eslint` + `eslint-plugin-jsdoc` + `eslint-plugin-boundaries`, `dependency-cruiser`, `prettier`.
 **Not in this phase:** any game logic or screens beyond a placeholder menu.
@@ -274,6 +280,7 @@ Defined once in `src/dev/scenarios.ts`, reused by every phase:
 - A balance pass with the bot (`docs/balance.md`).
 - An accessibility pass: contrast, focus, 44 px targets, reduced motion, safe areas.
 - Playwright mobile E2E (start, move, level up, finish, results) and the desktop co-op E2E.
+- The README (commands, layout, how to play), written now and not before.
 - PWA manifest and icons, a social image, and the Vercel deploy. An error-reporting choice is recorded in `docs/decisions/` if one is added.
 
 **Exit criteria:** E2E green on both viewports; Lighthouse performance ≥ 90 and accessibility ≥ 95 on the menu; the stress scenario passes on the target phones.

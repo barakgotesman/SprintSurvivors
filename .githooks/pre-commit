@@ -1,0 +1,5 @@
+#!/bin/sh
+# Runs the full local check before every commit: format, typecheck, lint (JSDoc, layers,
+# determinism), dependency-cruiser, tests, build and bundle budget. There is no hosted CI.
+# Do not bypass with --no-verify (CLAUDE.md section 12); fix the failure instead.
+exec npm run check

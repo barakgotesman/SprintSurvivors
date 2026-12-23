@@ -1,0 +1,25 @@
+@import 'tailwindcss';
+@config '../tailwind.config.ts';
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-glass-deep font-ui text-ink antialiased;
+    /* The game owns touch input: no scroll, zoom or pull-to-refresh hijacking. */
+    overscroll-behavior: none;
+    touch-action: none;
+  }
+
+  ::selection {
+    @apply bg-player text-glass-deep;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-gold-light;
+  }
+}

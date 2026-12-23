@@ -19,6 +19,7 @@ playwright/.cache/
 # Impeccable runtime files (keep config, surfaces and design sidecar committed)
 .impeccable/shots*/
 .impeccable/v*/
+.impeccable/p[0-9]*/
 .impeccable/mocks/
 .impeccable/questions/
 .impeccable/review/

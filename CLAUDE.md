@@ -136,7 +136,7 @@ If a file does not clearly belong to one layer, the design is unclear: stop and 
 sprint-survivors/
 ├── CLAUDE.md  README.md  .env.example  index.html  vite.config.ts  tailwind.config.ts
 ├── eslint.config.js          includes the layer-boundary rules
-├── .dependency-cruiser.cjs   layer rules, cycle check, orphan check (runs in CI)
+├── .dependency-cruiser.cjs   layer rules, cycle check, orphan check (runs in npm run check)
 ├── public/                   static files served as-is (favicon, manifest, social image)
 ├── docs/                     architecture.md, balance.md, audio.md, decisions/ (ADR-style)
 ├── scripts/                  dev-only Node/TS scripts, never imported by src/
@@ -229,7 +229,7 @@ Rules:
 
 ### 4.5 Enforcement and conventions
 
-- **Layer rules are lint errors:** `eslint-plugin-boundaries` (or `import/no-restricted-paths`) encodes section 4.1. `dependency-cruiser` runs in CI and in `npm run check` to catch cycles and orphan files.
+- **Layer rules are lint errors:** `eslint-plugin-boundaries` (or `import/no-restricted-paths`) encodes section 4.1. `dependency-cruiser` runs in `npm run check` to catch cycles and orphan files. All checks run **locally**: `npm run check` is also the git pre-commit hook (`.githooks/pre-commit`, enabled by `npm install` through the `prepare` script). There is no hosted CI.
 - **Public API per module:** each top-level module exposes an `index.ts`. Importing from another module's internals (`game/sim/systems/damage`) is a lint error. Use `@/` for cross-module imports and relative imports inside a module.
 - **Colocate first.** A hook or component used by one feature stays in that feature. Promote it to `components/` only when a second feature needs it.
 - **Content is data, text is strings.** `content/` holds numbers, ids and string keys. All human-readable text, including flavor lines, lives in `strings/`. Ids are derived from the content objects (`as const satisfies ...`), so a new enemy or weapon gets a type for free and `validate-content.ts` checks that every referenced id and string key exists.
@@ -378,7 +378,7 @@ Behavior matches the design; works at mobile and desktop sizes; loading, empty, 
 ## 14. Phased plan
 
 0. **Render spike (go/no-go):** prove the v3 art runs at 60 fps on real phones through the planned Three.js path before building on it. Throwaway code in `prototypes/spike/`. How each phase is built and verified: `docs/plan.md`.
-1. **Foundation:** Vite + React + TypeScript strict + Tailwind, lint with the layer-boundary rules, dependency-cruiser, Vitest, folder skeleton with an `index.ts` per module, `strings` and `assets/manifest.ts`, `.env.example`, README commands, bundle-size budget for the menu chunk.
+1. **Foundation:** Vite + React + TypeScript strict + Tailwind, lint with the layer-boundary rules, dependency-cruiser, Vitest, folder skeleton with an `index.ts` per module, `strings` and `assets/manifest.ts`, `.env.example`, bundle-size budget for the menu chunk. (No README until the project is finished; it is written in phase 11.)
 2. **Pure sim core:** headless fixed-step runner, seeded RNG, `players[]` array (length 1 now, 2 later, see section 15), struct-of-arrays pools, the system pipeline, `PhysicsPort` + `nullPhysics`, player movement, spatial hash, enemies chasing, the Laptop weapon, damage and death. Unit tests, a headless run and the first golden-replay test.
 3. **Three.js rendering:** orthographic top-down scene, follow camera, instanced enemies, glyph-sprite projectiles, pickups, joystick input. First playable on a phone.
 4. **Engine, React shell and bridge:** `game/engine` (loop with interpolation, lifecycle, auto-pause), `engineClient` lazy loading, `CanvasHost`, Zustand bridge, HUD, pause, menu, results screen.
@@ -388,7 +388,7 @@ Behavior matches the design; works at mobile and desktop sizes; loading, empty, 
 8. **Content and juice:** evolutions, boss chests, all teammate types with flavor lines, wave events, VFX, screen shake, codex.
 9. **Meta progression:** equity, permanent upgrades, characters, versioned save.
 10. **Local co-op (section 15):** join screen, second player input, shared camera, revive, co-op scaling and synergies.
-11. **Polish and release:** balance with the headless bot, onboarding hint, accessibility pass, Playwright mobile E2E, Vercel deploy.
+11. **Polish and release:** balance with the headless bot, onboarding hint, accessibility pass, Playwright mobile E2E, Vercel deploy, and the README (written only now, once the project is finished).
 
 Open product questions to settle before phase 1 (co-op questions are in section 15.7): the final project name (working title: Sprint Survivors) and which starting character comes first. Camera, language (English only) and stack are decided.
 
