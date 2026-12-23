@@ -9,6 +9,13 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
+  server: {
+    // A fixed, uncommon port so this project never shares 5173 with another Vite app, and `host`
+    // lets a phone on the same Wi-Fi open the dev server.
+    port: 5180,
+    strictPort: true,
+    host: true,
+  },
   test: {
     // Pure logic runs in Node. DOM tests opt in per file with a `@vitest-environment` docblock.
     environment: 'node',

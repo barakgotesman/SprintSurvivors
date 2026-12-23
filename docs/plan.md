@@ -168,6 +168,13 @@ Defined once in `src/dev/scenarios.ts`, reused by every phase:
 - Context loss, simulated with `WEBGL_lose_context`, recovers.
 
 **Not in this phase:** React HUD, menus, upgrades.
+
+**Status: first playable built** at `http://localhost:5180/?play` (dev server only). Deviations from the list above:
+- **Sprites are painted at start-up, not at build time.** The reason for a build-time bake was that canvas blur filters do not work on iOS Safari; all soft shadows and glows now use gradients instead, so runtime painting looks the same everywhere and needs no headless-Chromium step. Start-up cost is still to be measured on a phone.
+- **8 facing directions** per character instead of 16 (fits the 2048 px atlas at 3 px per design unit); the light stays fixed in every direction.
+- **Not built yet:** damage numbers, speech bubbles and the off-screen Manager arrows (they need a text atlas); a heap-snapshot check for per-frame allocation; the Playwright visual snapshot; the context-loss simulation test; the real-phone p95 frame-time measurement.
+- **Verified so far:** typecheck, lint and 140 unit tests; the page loaded in desktop Chrome with no console errors and the swarm, pickups, props and kills working. Touch input and phone performance are untested.
+- `FixedStepClock` and `GameLoop` were pulled forward from Phase 4 because the playable needs them; `src/dev/` holds the playground.
 **User review gate (checkpoint A):** play it on a phone. Does it look and feel like v3?
 
 ## Phase 4: Engine, React shell and bridge

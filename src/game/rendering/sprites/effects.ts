@@ -1,0 +1,160 @@
+import { glow, softShadow } from './paint';
+
+/** Code snippets shown on the Laptop's projectiles. */
+export const CODE_GLYPHS = ['=>', '{}', ';', 'if', '0xFF', '()', '&&', '++'] as const;
+
+/** Canvas size of a glyph sprite in design units. */
+export const GLYPH_SIZE = { w: 26, h: 14 } as const;
+
+/** Canvas size of the gem sprite (story point) in design units. */
+export const GEM_SIZE = 16;
+
+/** Canvas size of the kill puff in design units. */
+export const PUFF_SIZE = 40;
+
+/** Canvas size of the ground shadow sprite in design units. */
+export const SHADOW_SIZE = 64;
+
+/** Canvas size of the player's HP capsule parts in design units. */
+export const HP_BAR_SIZE = { w: 64, h: 12 } as const;
+
+/** Canvas size of a paper-bit particle in design units. */
+export const BIT_SIZE = { w: 8, h: 6 } as const;
+
+/**
+ * A shiny gold gem (one story point) with a soft glow.
+ *
+ * @param g - Canvas context, origin at the sprite centre.
+ */
+export function paintGem(g: CanvasRenderingContext2D): void {
+  glow(g, 0, 0, 7.5, 7.5, '255,214,90', 0.6);
+  g.beginPath();
+  g.moveTo(0, -6);
+  g.lineTo(5.2, 0);
+  g.lineTo(0, 6);
+  g.lineTo(-5.2, 0);
+  g.closePath();
+  const gradient = g.createLinearGradient(-5, -6, 5, 6);
+  gradient.addColorStop(0, '#FFF6B8');
+  gradient.addColorStop(0.5, '#FFD23F');
+  gradient.addColorStop(1, '#E58E12');
+  g.fillStyle = gradient;
+  g.fill();
+  g.lineWidth = 0.8;
+  g.strokeStyle = 'rgba(110,60,5,.8)';
+  g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.85)';
+  g.beginPath();
+  g.moveTo(-1, -4.6);
+  g.lineTo(2.2, -1.4);
+  g.lineTo(-1.2, -1);
+  g.closePath();
+  g.fill();
+}
+
+/**
+ * One code glyph with a cyan glow, drawn with stacked strokes instead of a blur filter.
+ *
+ * @param g - Canvas context, origin at the sprite centre.
+ * @param text - The snippet to draw.
+ */
+export function paintGlyph(g: CanvasRenderingContext2D, text: string): void {
+  g.font = '800 11px "JetBrains Mono", monospace';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineJoin = 'round';
+  for (const [width, alpha] of [
+    [7, 0.1],
+    [5, 0.16],
+    [3.5, 0.3],
+  ] as const) {
+    g.lineWidth = width;
+    g.strokeStyle = `rgba(56,225,255,${String(alpha)})`;
+    g.strokeText(text, 0, 0);
+  }
+  g.lineWidth = 2.4;
+  g.strokeStyle = 'rgba(10,40,90,.9)';
+  g.strokeText(text, 0, 0);
+  const gradient = g.createLinearGradient(0, -6, 0, 6);
+  gradient.addColorStop(0, '#FFFFFF');
+  gradient.addColorStop(1, '#7FEFFF');
+  g.fillStyle = gradient;
+  g.fillText(text, 0, 0);
+}
+
+/**
+ * A soft white puff shown when a teammate's task is closed.
+ *
+ * @param g - Canvas context, origin at the sprite centre.
+ */
+export function paintPuff(g: CanvasRenderingContext2D): void {
+  const gradient = g.createRadialGradient(0, 0, 0, 0, 0, 18);
+  gradient.addColorStop(0, 'rgba(255,255,255,.85)');
+  gradient.addColorStop(0.6, 'rgba(230,235,255,.35)');
+  gradient.addColorStop(1, 'rgba(230,235,255,0)');
+  g.fillStyle = gradient;
+  g.beginPath();
+  g.arc(0, 0, 18, 0, Math.PI * 2);
+  g.fill();
+}
+
+/**
+ * A round ground shadow. It is its own layer so it never rotates with a character.
+ *
+ * @param g - Canvas context, origin at the sprite centre.
+ */
+export function paintShadow(g: CanvasRenderingContext2D): void {
+  softShadow(g, 0, 0, SHADOW_SIZE / 2 - 2, SHADOW_SIZE / 2 - 2, 0.42);
+}
+
+/**
+ * The dark capsule behind the player's HP bar.
+ *
+ * @param g - Canvas context, origin at the sprite centre.
+ */
+export function paintHpBack(g: CanvasRenderingContext2D): void {
+  g.beginPath();
+  g.roundRect(
+    -HP_BAR_SIZE.w / 2 + 1,
+    -HP_BAR_SIZE.h / 2 + 1,
+    HP_BAR_SIZE.w - 2,
+    HP_BAR_SIZE.h - 2,
+    5,
+  );
+  g.fillStyle = 'rgba(6,8,30,.78)';
+  g.fill();
+  g.lineWidth = 1;
+  g.strokeStyle = 'rgba(255,255,255,.35)';
+  g.stroke();
+}
+
+/**
+ * The coloured fill of the HP bar; the renderer stretches it to the current HP.
+ *
+ * @param g - Canvas context, origin at the sprite centre.
+ * @param low - True for the orange "low HP" colour, false for green.
+ */
+export function paintHpFill(g: CanvasRenderingContext2D, low: boolean): void {
+  const w = HP_BAR_SIZE.w - 6;
+  const h = HP_BAR_SIZE.h - 6;
+  g.beginPath();
+  g.roundRect(-w / 2, -h / 2, w, h, 3);
+  const gradient = g.createLinearGradient(0, -h / 2, 0, h / 2);
+  gradient.addColorStop(0, low ? '#FFB08A' : '#9BFF9B');
+  gradient.addColorStop(1, low ? '#E5442F' : '#2FBF4E');
+  g.fillStyle = gradient;
+  g.fill();
+}
+
+/**
+ * A small white scrap of paper that flies out when a task is closed.
+ *
+ * @param g - Canvas context, origin at the sprite centre.
+ */
+export function paintBit(g: CanvasRenderingContext2D): void {
+  g.fillStyle = '#FFFFFF';
+  g.fillRect(-BIT_SIZE.w / 2 + 1, -BIT_SIZE.h / 2 + 1, BIT_SIZE.w - 2, BIT_SIZE.h - 2);
+  g.strokeStyle = 'rgba(10,12,34,.4)';
+  g.lineWidth = 0.6;
+  g.strokeRect(-BIT_SIZE.w / 2 + 1, -BIT_SIZE.h / 2 + 1, BIT_SIZE.w - 2, BIT_SIZE.h - 2);
+}
