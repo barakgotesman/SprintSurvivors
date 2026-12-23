@@ -280,6 +280,17 @@ export default tseslint.config(
     },
   },
 
+  // Tests and scripted scenarios are data and measurement code, not game rules: literals are fine
+  // and tests may time themselves.
+  {
+    files: ['src/game/sim/scenarios.ts', 'src/**/*.test.{ts,tsx}', 'src/**/*.bench.ts'],
+    rules: {
+      '@typescript-eslint/no-magic-numbers': 'off',
+      'no-restricted-globals': 'off',
+      'no-restricted-properties': 'off',
+    },
+  },
+
   // Project config files may default-export and use Node APIs.
   {
     files: ['*.config.{ts,js}'],

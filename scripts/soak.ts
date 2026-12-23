@@ -1,0 +1,115 @@
+import { CAPACITY, RUN_SECONDS, SIM_HZ } from '@/game/content';
+import { circlePolicy, runHeadless } from '@/game/sim';
+import type { HeadlessResult, Sim } from '@/game/sim';
+import { hasNonFinite } from '@/lib';
+
+/** Seeds to simulate. Each is a full 180 second sprint. */
+const SEEDS = [1, 2, 3];
+/** A player that cannot die, so the sprint keeps going against the biggest possible swarm. */
+const GOD_HP = 1e9;
+/** Generous ceiling for one full sprint, only to catch an accidental O(n squared). */
+const MAX_SECONDS_PER_SPRINT = 10;
+const MS_PER_SECOND = 1000;
+
+/**
+ * Makes the first player effectively immortal.
+ *
+ * @param sim - The fresh simulation to change.
+ */
+function makeImmortal(sim: Sim): void {
+  const player = sim.world.players[0];
+  if (player) {
+    player.hp = GOD_HP;
+    player.maxHp = GOD_HP;
+  }
+}
+
+/**
+ * Plays one full sprint with an immortal, circling player.
+ *
+ * @param seed - The run seed.
+ * @returns The run result.
+ */
+function play(seed: number): HeadlessResult {
+  const ticks = RUN_SECONDS * SIM_HZ;
+  return runHeadless({
+    seed,
+    ticks,
+    checkpoints: [ticks],
+    policy: circlePolicy,
+    setup: makeImmortal,
+  });
+}
+
+/**
+ * Lists everything wrong with a finished run: wrong outcome, pools over capacity, NaN or infinity.
+ *
+ * @param seed - The run seed (for the message).
+ * @param result - The finished run.
+ * @returns Problem descriptions, empty when the run is healthy.
+ */
+function problems(seed: number, result: HeadlessResult): string[] {
+  const { world } = result.sim;
+  const out: string[] = [];
+  if (world.outcome !== 'won') {
+    out.push(`seed ${String(seed)}: expected the sprint to be won, got "${world.outcome}"`);
+  }
+  if (result.stats.peakEnemies > CAPACITY.enemies) {
+    out.push(`seed ${String(seed)}: enemy pool over capacity`);
+  }
+  if (result.stats.peakProjectiles > CAPACITY.projectiles) {
+    out.push(`seed ${String(seed)}: projectile pool over capacity`);
+  }
+  const arrays = [world.enemies.x, world.enemies.y, world.pickups.x, world.pickups.y];
+  const counts = [
+    world.enemies.highWater,
+    world.enemies.highWater,
+    world.pickups.highWater,
+    world.pickups.highWater,
+  ];
+  arrays.forEach((values, i) => {
+    if (hasNonFinite(values, counts[i] ?? 0)) {
+      out.push(`seed ${String(seed)}: NaN or infinity in simulation state`);
+    }
+  });
+  return out;
+}
+
+/**
+ * Soak test: full sprints must finish, stay finite and inside the pools, repeat exactly for the same
+ * seed, and run in a sane amount of time. It lives in a script, not in Vitest, because Vitest's
+ * module wrapper slows tight simulation loops by about ten times.
+ *
+ * @returns Process exit code: 0 when every sprint is healthy, 1 otherwise.
+ */
+function main(): number {
+  const ticks = RUN_SECONDS * SIM_HZ;
+  const failures: string[] = [];
+  for (const seed of SEEDS) {
+    const started = performance.now();
+    const first = play(seed);
+    const seconds = (performance.now() - started) / MS_PER_SECOND;
+    failures.push(...problems(seed, first));
+    if (play(seed).hashes[ticks] !== first.hashes[ticks]) {
+      failures.push(`seed ${String(seed)}: two runs with the same seed ended differently`);
+    }
+    if (seconds > MAX_SECONDS_PER_SPRINT) {
+      failures.push(
+        `seed ${String(seed)}: took ${seconds.toFixed(1)}s (limit ${String(MAX_SECONDS_PER_SPRINT)}s)`,
+      );
+    }
+    console.log(
+      `seed ${String(seed)}: ${seconds.toFixed(2)}s for ${String(ticks)} ticks ` +
+        `(${((seconds / ticks) * MS_PER_SECOND).toFixed(3)} ms/tick), peak enemies ${String(first.stats.peakEnemies)}, ` +
+        `hash ${String(first.hashes[ticks])}`,
+    );
+  }
+  if (failures.length > 0) {
+    console.error(failures.join('\n'));
+    return 1;
+  }
+  console.log('Soak OK');
+  return 0;
+}
+
+process.exit(main());
