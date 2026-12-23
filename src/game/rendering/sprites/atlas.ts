@@ -13,7 +13,12 @@ import {
   paintBit,
   paintDigit,
   paintDuck,
+  GEM_LOOKS,
+  LOOT_SIZE,
+  paintChest,
+  paintCoffee,
   paintGem,
+  paintMagnet,
   paintGlyph,
   paintHpBack,
   paintHpFill,
@@ -172,6 +177,28 @@ function propAndGlyphRequests(): SpriteRequest[] {
 }
 
 /**
+ * The pickup sprites: three gem tiers, a coffee, a magnet and a chest.
+ *
+ * @returns The pickup sprite requests.
+ */
+function pickupRequests(): SpriteRequest[] {
+  return [
+    ...(Object.keys(GEM_LOOKS) as (keyof typeof GEM_LOOKS)[]).map((tier) => ({
+      key: tier === 'gold' ? 'gem' : `gem:${tier}`,
+      width: GEM_SIZE,
+      height: GEM_SIZE,
+      rotation: 0,
+      paint: (g: CanvasRenderingContext2D) => {
+        paintGem(g, GEM_LOOKS[tier]);
+      },
+    })),
+    { key: 'coffee', width: LOOT_SIZE, height: LOOT_SIZE, rotation: 0, paint: paintCoffee },
+    { key: 'magnet', width: LOOT_SIZE, height: LOOT_SIZE, rotation: 0, paint: paintMagnet },
+    { key: 'chest', width: LOOT_SIZE, height: LOOT_SIZE, rotation: 0, paint: paintChest },
+  ];
+}
+
+/**
  * Gems, puffs, shadows, paper bits and the HP bar parts.
  *
  * @returns The effect sprite requests.
@@ -194,7 +221,7 @@ function effectRequests(): SpriteRequest[] {
   }
   return [
     ...digits,
-    { key: 'gem', width: GEM_SIZE, height: GEM_SIZE, rotation: 0, paint: paintGem },
+    ...pickupRequests(),
     { key: 'puff', width: PUFF_SIZE, height: PUFF_SIZE, rotation: 0, paint: paintPuff },
     { key: 'shadow', width: SHADOW_SIZE, height: SHADOW_SIZE, rotation: 0, paint: paintShadow },
     { key: 'bit', width: BIT_SIZE.w, height: BIT_SIZE.h, rotation: 0, paint: paintBit },

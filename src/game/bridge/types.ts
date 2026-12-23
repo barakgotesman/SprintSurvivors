@@ -1,4 +1,4 @@
-import type { RunSnapshot, RunSummary, WeaponSummary } from '@/game/engine';
+import type { BossSummary, RunSnapshot, RunSummary, WeaponSummary } from '@/game/engine';
 
 /** The HUD's snapshot of the run: the engine's copy of the sim, never the sim itself. */
 export type Snapshot = RunSnapshot;
@@ -6,6 +6,8 @@ export type Snapshot = RunSnapshot;
 export type Summary = RunSummary;
 /** A card offered in the Sprint Retro. */
 export type { CardChoice as Card } from '@/game/engine';
+/** The stage boss while it is alive. */
+export type BossInfo = BossSummary;
 /** A weapon in the player's build. */
 export type BuildWeapon = WeaponSummary;
 

@@ -1,4 +1,4 @@
-import { COMBAT, ENEMY_DEFS, MAX_ENEMY_RADIUS, PLAYER } from '@/game/content';
+import { COMBAT, ENEMY_DEFS, MAX_ENEMY_RADIUS, PLAYER, stageDef } from '@/game/content';
 import { at, distSq } from '@/lib';
 import type { PlayerState, World } from '../state/world';
 import type { StepContext } from './context';
@@ -66,6 +66,7 @@ function rechargeShield(player: PlayerState, dt: number): void {
  */
 function contactDamage(world: World, dt: number): void {
   const { enemies, hash, queryBuffer, events } = world;
+  const damageMul = stageDef(world.stage).damageMul;
   for (const player of world.players) {
     player.invuln = Math.max(0, player.invuln - dt);
     rechargeShield(player, dt);
@@ -82,7 +83,7 @@ function contactDamage(world: World, dt: number): void {
       }
       const reach = PLAYER.radius + def.radius;
       if (distSq(player.x, player.y, at(enemies.x, e), at(enemies.y, e)) <= reach * reach) {
-        damage = Math.max(damage, def.contactDamage);
+        damage = Math.max(damage, def.contactDamage * damageMul);
       }
     }
     if (damage <= 0) {

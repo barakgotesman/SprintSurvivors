@@ -1,5 +1,5 @@
-import { ENEMIES, PASSIVES, SPAWN_STAGES, WEAPONS } from '@/game/content';
-import { teammates, upgrades } from '@/strings';
+import { ENEMIES, PASSIVES, STAGES, WEAPONS } from '@/game/content';
+import { teammates, ui, upgrades } from '@/strings';
 import { z } from 'zod';
 
 const positive = z.number().positive();
@@ -12,6 +12,7 @@ const enemySchema = z
     radius: positive,
     contactDamage: positive,
     points: positive,
+    boss: z.boolean().optional(),
   })
   .strict();
 
@@ -25,8 +26,11 @@ const weaponSchema = z.object({
 });
 
 const stageSchema = z.object({
-  fromSeconds: z.number().min(0),
+  nameKey: z.string(),
+  seconds: z.number().positive(),
+  arenaHalf: z.number().positive(),
   weights: z.record(z.string(), z.number().min(0)),
+  boss: z.string(),
 });
 
 /**
@@ -75,14 +79,18 @@ function main(): number {
       errors.push(`passive ${id}: missing from strings/upgrades`);
     }
   }
-  for (const stage of SPAWN_STAGES) {
-    errors.push(
-      ...report(`spawn stage ${String(stage.fromSeconds)}s`, stageSchema.safeParse(stage)),
-    );
+  for (const stage of STAGES) {
+    errors.push(...report(`stage ${stage.nameKey}`, stageSchema.safeParse(stage)));
     for (const id of Object.keys(stage.weights)) {
       if (!enemyIds.includes(id)) {
-        errors.push(`spawn stage ${String(stage.fromSeconds)}s: unknown enemy "${id}"`);
+        errors.push(`stage ${stage.nameKey}: unknown enemy "${id}"`);
       }
+    }
+    if (!enemyIds.includes(stage.boss)) {
+      errors.push(`stage ${stage.nameKey}: unknown boss "${stage.boss}"`);
+    }
+    if (!(stage.nameKey in ui.stages)) {
+      errors.push(`stage ${stage.nameKey}: missing from strings/ui stages`);
     }
   }
 
@@ -91,7 +99,7 @@ function main(): number {
     return 1;
   }
   console.log(
-    `Content OK: ${String(enemyIds.length)} enemies, ${String(Object.keys(WEAPONS).length)} weapons, ${String(SPAWN_STAGES.length)} spawn stages.`,
+    `Content OK: ${String(enemyIds.length)} enemies, ${String(Object.keys(WEAPONS).length)} weapons, ${String(STAGES.length)} stages.`,
   );
   return 0;
 }

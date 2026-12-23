@@ -1,8 +1,9 @@
 import { Scene, WebGLRenderer } from 'three';
+import { stageDef } from '@/game/content';
 import type { SimEvent, World } from '@/game/sim';
 import { FloorLayer, VignetteLayer } from './instancing/backdrop';
 import { createAtlasTexture } from './instancing/spriteLayer';
-import { CameraRig, interpolate, viewSizeFor } from './scene/camera';
+import { CameraRig, clampCamera, interpolate, viewSizeFor } from './scene/camera';
 import { EntityDrawer } from './scene/entityDrawer';
 import { resolveFrames } from './scene/frames';
 import { decayShake, shakeOffset } from './scene/shake';
@@ -197,9 +198,13 @@ export class GameRenderer {
     if (this.lost || !player) {
       return;
     }
-    const x = interpolate(player.prevX, player.x, alpha);
-    const y = interpolate(player.prevY, player.y, alpha);
+    const stage = stageDef(world.stage);
+    this.floor.setRoom(stage.arenaHalf, stage.tint, stage.accent);
     const view = this.rig.size;
+    // Follow the player, but never show more than a sliver beyond the wall: when the room is bigger
+    // than the screen the camera stops at the wall, and when it is smaller it stays centred.
+    const x = clampCamera(interpolate(player.prevX, player.x, alpha), view.width, stage.arenaHalf);
+    const y = clampCamera(interpolate(player.prevY, player.y, alpha), view.height, stage.arenaHalf);
     this.clock += dt;
     this.shake = decayShake(this.shake, dt);
     const shaking = this.screenShake && !this.reducedMotion;

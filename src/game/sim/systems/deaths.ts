@@ -1,15 +1,17 @@
 import { at } from '@/lib';
 import { ENEMY_DEFS, ENEMY_IDS } from '@/game/content';
 import type { World } from '../state/world';
+import { dropLoot } from './loot';
 
 /**
- * Closes the task of every teammate at zero HP: removes it, announces the kill, and drops story
- * points where it stood. If the pickup pool is full the drop is skipped rather than reallocated.
+ * Closes the task of every teammate at zero HP: removes it, announces the kill, and drops loot
+ * where it stood (see `dropLoot`). Closing a stage boss marks the stage as cleared; the timeline
+ * moves on to the next one. If the pickup pool is full a drop is skipped rather than reallocated.
  *
  * @param world - The world to update.
  */
 export function deathsSystem(world: World): void {
-  const { enemies, pickups, events } = world;
+  const { enemies, events } = world;
   for (let i = 0; i < enemies.highWater; i++) {
     if (enemies.alive[i] === 0 || at(enemies.hp, i) > 0) {
       continue;
@@ -22,14 +24,10 @@ export function deathsSystem(world: World): void {
     if (enemy) {
       events.push({ type: 'enemyKilled', enemy, x, y });
     }
-    const drop = pickups.alloc();
-    if (drop >= 0) {
-      pickups.x[drop] = x;
-      pickups.y[drop] = y;
-      pickups.prevX[drop] = x;
-      pickups.prevY[drop] = y;
-      pickups.value[drop] = ENEMY_DEFS[kind]?.points ?? 0;
-      pickups.magnet[drop] = 0;
+    if (ENEMY_DEFS[kind]?.boss) {
+      world.bossDown = true;
+      world.bossSlot = -1;
     }
+    dropLoot(world, kind, x, y);
   }
 }

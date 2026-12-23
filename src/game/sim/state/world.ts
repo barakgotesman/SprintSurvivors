@@ -1,4 +1,4 @@
-import { CAPACITY, PLAYER, SEPARATION, SPATIAL, STARTING_WEAPON } from '@/game/content';
+import { CAPACITY, LOOT, PLAYER, SEPARATION, SPATIAL, STARTING_WEAPON } from '@/game/content';
 import type { PassiveId, WeaponId } from '@/game/content';
 import { PASSIVE_IDS } from '@/game/content';
 import { Rng } from '@/lib';
@@ -107,7 +107,21 @@ export interface World {
   pendingLevels: number;
   /** Seconds until the next enemy spawns. */
   spawnTimer: number;
-  /** How many scheduled surges have fired. */
+  /** Zero-based index of the stage being played. */
+  stage: number;
+  /** Ticks and seconds since the current stage began (the clock for waves, scaling and the boss). */
+  stageTick: number;
+  stageTime: number;
+  /** True once this stage's boss has walked in, and once it has been closed. */
+  bossSpawned: boolean;
+  bossDown: boolean;
+  /** Pool slot of the living boss, or -1. */
+  bossSlot: number;
+  /** The boss's HP when it spawned, for the HUD's health bar. */
+  bossMaxHp: number;
+  /** Stages whose boss has been closed. */
+  stagesCleared: number;
+  /** How many of this stage's scheduled surges have fired. */
   surgesFired: number;
   outcome: Outcome;
   /** Events from the current tick; cleared at the start of the next one. */
@@ -199,7 +213,15 @@ export function createWorld(config: SimConfig): World {
     level: 1,
     choices: [],
     pendingLevels: 0,
-    spawnTimer: 0,
+    spawnTimer: LOOT.breather,
+    stage: 0,
+    stageTick: 0,
+    stageTime: 0,
+    bossSpawned: false,
+    bossDown: false,
+    bossSlot: -1,
+    bossMaxHp: 0,
+    stagesCleared: 0,
     surgesFired: 0,
     outcome: 'running',
     events: [],

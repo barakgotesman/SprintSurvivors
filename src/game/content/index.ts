@@ -3,7 +3,6 @@ export {
   COMBAT,
   PICKUP,
   PLAYER,
-  RUN_SECONDS,
   SCALING,
   SEPARATION,
   SIM_HZ,
@@ -28,7 +27,7 @@ export type {
   ProjectileWeaponDef,
   ShockwaveLevel,
   ShockwaveWeaponDef,
-  SpawnStage,
+  StageDef,
   WeaponBehavior,
   WeaponDef,
   ZoneLevel,
@@ -36,4 +35,6 @@ export type {
 } from './types';
 export { STARTING_WEAPON, WEAPONS, WEAPON_IDS } from './weapons';
 export type { WeaponId } from './weapons';
-export { SPAWN_STAGES } from './waves';
+export { RUN_TIME_BUDGET, STAGES, stageDef } from './stages';
+export { LOOT, PICKUP_KIND, PICKUP_KIND_IDS } from './loot';
+export type { PickupKindId } from './loot';

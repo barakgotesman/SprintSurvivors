@@ -42,9 +42,24 @@ void main() {
 const FLOOR_FRAGMENT = /* glsl */ `
 uniform sampler2D map;
 uniform float uTile;
+uniform float uArena;
+uniform vec3 uTint;
+uniform vec3 uAccent;
 varying vec2 vWorld;
 void main() {
-  gl_FragColor = texture2D(map, vWorld / uTile);
+  vec3 color = texture2D(map, vWorld / uTile).rgb * uTint;
+  // Distance to the nearest wall line of the square room (zero on the wall, positive outside).
+  float over = max(abs(vWorld.x), abs(vWorld.y)) - uArena;
+  if (over > 0.0) {
+    // Beyond the wall: a dark, slightly striped void that fades to black.
+    float stripe = 0.5 + 0.5 * sin((vWorld.x + vWorld.y) * 1.6);
+    color = mix(vec3(0.15, 0.16, 0.32), vec3(0.03, 0.035, 0.09), clamp(over / 2.5, 0.0, 1.0));
+    color += stripe * 0.015;
+  }
+  // A glowing baseboard line right on the wall.
+  float glowLine = smoothstep(0.45, 0.0, abs(over));
+  color = mix(color, uAccent, glowLine * 0.85);
+  gl_FragColor = vec4(color, 1.0);
 }
 `;
 
@@ -77,6 +92,9 @@ export class FloorLayer {
       uniforms: {
         map: { value: this.texture },
         uTile: { value: worldSize },
+        uArena: { value: 1000 },
+        uTint: { value: [1, 1, 1] },
+        uAccent: { value: [0.45, 0.85, 1] },
         uCenter: { value: [0, 0] },
         uView: { value: [1, 1] },
       },
@@ -107,6 +125,29 @@ export class FloorLayer {
       center.value = [x, z];
       // A small margin hides any sub-pixel gap at the screen edge.
       view.value = [width + 2, height + 2];
+    }
+  }
+
+  /**
+   * Sets the look of the current stage's room.
+   *
+   * @param half - Half the room's side length in world units.
+   * @param tint - Multiplier on the carpet colour, per channel.
+   * @param accent - Colour of the glowing wall line.
+   */
+  public setRoom(
+    half: number,
+    tint: readonly [number, number, number],
+    accent: readonly [number, number, number],
+  ): void {
+    const uniforms = this.material.uniforms as Record<string, { value: number | number[] }>;
+    const arena = uniforms.uArena;
+    const tinted = uniforms.uTint;
+    const edge = uniforms.uAccent;
+    if (arena && tinted && edge) {
+      arena.value = half;
+      tinted.value = [...tint];
+      edge.value = [...accent];
     }
   }
 

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { ENEMIES, ENEMY_DEFS, ENEMY_IDS, MAX_ENEMY_RADIUS } from './enemies';
+import type { EnemyDef } from './types';
 import { PASSIVES, PASSIVE_IDS } from './passives';
-import { SPAWN_STAGES } from './waves';
+import { PICKUP_KIND_IDS } from './loot';
+import { STAGES, stageDef } from './stages';
 import { STARTING_WEAPON, WEAPONS, WEAPON_IDS } from './weapons';
 
 describe('content', () => {
@@ -23,19 +25,39 @@ describe('content', () => {
   });
 
   it('computes the largest enemy radius', () => {
-    expect(MAX_ENEMY_RADIUS).toBe(ENEMIES.manager.radius);
+    expect(MAX_ENEMY_RADIUS).toBe(ENEMIES.ceo.radius);
   });
 
-  it('only references real enemies in the spawn table, in time order', () => {
-    let previous = -1;
-    for (const stage of SPAWN_STAGES) {
-      expect(stage.fromSeconds).toBeGreaterThan(previous);
-      previous = stage.fromSeconds;
+  it('only references real enemies in every stage, with one boss each', () => {
+    expect(STAGES.length).toBeGreaterThanOrEqual(5);
+    for (const stage of STAGES) {
       for (const id of Object.keys(stage.weights)) {
         expect(ENEMY_IDS).toContain(id);
+        const def: EnemyDef = ENEMIES[id as keyof typeof ENEMIES];
+        expect(def.boss).toBeUndefined();
+      }
+      const boss: EnemyDef = ENEMIES[stage.boss];
+      expect(boss.boss).toBe(true);
+      expect(stage.seconds).toBeGreaterThan(0);
+      for (const time of stage.surgeTimes) {
+        expect(time).toBeLessThan(stage.seconds);
       }
     }
-    expect(SPAWN_STAGES[0]?.fromSeconds).toBe(0);
+  });
+
+  it('makes every stage harder, bigger and more generous than the last', () => {
+    for (let n = 1; n < STAGES.length; n++) {
+      const before = stageDef(n - 1);
+      const stage = stageDef(n);
+      expect(stage.hpMul).toBeGreaterThan(before.hpMul);
+      expect(stage.lootMul).toBeGreaterThan(before.lootMul);
+      expect(stage.arenaHalf).toBeGreaterThan(before.arenaHalf);
+      expect(ENEMIES[stage.boss].hp).toBeGreaterThan(ENEMIES[before.boss].hp);
+    }
+  });
+
+  it('has a known pickup kind order', () => {
+    expect(PICKUP_KIND_IDS[0]).toBe('gem');
   });
 
   it('gives every weapon at least one level with positive numbers', () => {

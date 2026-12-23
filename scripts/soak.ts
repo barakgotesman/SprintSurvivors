@@ -1,4 +1,4 @@
-import { CAPACITY, RUN_SECONDS, SIM_HZ } from '@/game/content';
+import { CAPACITY, RUN_TIME_BUDGET, SIM_HZ } from '@/game/content';
 import { circlePolicy, runHeadless } from '@/game/sim';
 import type { HeadlessResult, Policy } from '@/game/sim';
 import { hasNonFinite } from '@/lib';
@@ -7,8 +7,8 @@ import { hasNonFinite } from '@/lib';
 const SEEDS = [1, 2, 3];
 /** A player that cannot die, so the sprint keeps going against the biggest possible swarm. */
 const GOD_HP = 1e9;
-/** Generous ceiling for one full sprint, only to catch an accidental O(n squared). */
-const MAX_SECONDS_PER_SPRINT = 10;
+/** Generous ceiling for one full run (about 8 simulated minutes), only to catch an accidental O(n squared). */
+const MAX_SECONDS_PER_SPRINT = 25;
 const MS_PER_SECOND = 1000;
 
 /**
@@ -35,7 +35,7 @@ const immortalCircle: Policy = (sim, tick) => {
  * @returns The run result.
  */
 function play(seed: number): HeadlessResult {
-  const ticks = RUN_SECONDS * SIM_HZ;
+  const ticks = RUN_TIME_BUDGET * SIM_HZ;
   return runHeadless({ seed, ticks, checkpoints: [ticks], policy: immortalCircle });
 }
 
@@ -49,8 +49,10 @@ function play(seed: number): HeadlessResult {
 function problems(seed: number, result: HeadlessResult): string[] {
   const { world } = result.sim;
   const out: string[] = [];
-  if (world.outcome !== 'won') {
-    out.push(`seed ${String(seed)}: expected the sprint to be won, got "${world.outcome}"`);
+  // The circling player never aims at a boss on purpose, so neither a win nor a cleared stage is
+  // required here (the balance bots cover that); the run just has to stay healthy and finish.
+  if (world.outcome === 'lost') {
+    out.push(`seed ${String(seed)}: the immortal player was lost`);
   }
   if (result.stats.peakEnemies > CAPACITY.enemies) {
     out.push(`seed ${String(seed)}: enemy pool over capacity`);
@@ -81,7 +83,7 @@ function problems(seed: number, result: HeadlessResult): string[] {
  * @returns Process exit code: 0 when every sprint is healthy, 1 otherwise.
  */
 function main(): number {
-  const ticks = RUN_SECONDS * SIM_HZ;
+  const ticks = RUN_TIME_BUDGET * SIM_HZ;
   const failures: string[] = [];
   for (const seed of SEEDS) {
     const started = performance.now();

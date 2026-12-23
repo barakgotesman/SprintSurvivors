@@ -1,13 +1,17 @@
-import { ENEMY_DEFS, ENEMY_IDS, SCALING, SPAWN, SPAWN_STAGES } from '@/game/content';
+import { ENEMY_DEFS, ENEMY_IDS, SCALING, SPAWN, stageDef } from '@/game/content';
 import { NO_TARGET } from '../state/pools';
 import type { World } from '../state/world';
+import { arenaHalf, clampToRoom } from './arena';
 import type { StepContext } from './context';
 
+/** While a boss is alive the regular spawn interval is stretched by this much. */
+const BOSS_SPAWN_SLOWDOWN = 1.8;
+
 /**
- * Seconds between spawns at a given time: `max(0.1, 0.62 - t * 0.0034)`. The pace picks up as the
- * sprint goes on.
+ * Seconds between spawns at a given time into a stage: `max(0.1, 0.62 - t * 0.0034)`. The pace
+ * picks up as the stage goes on (each stage then scales it by its own `spawnScale`).
  *
- * @param time - Seconds since the run started.
+ * @param time - Seconds since the stage began.
  * @returns The spawn interval in seconds.
  */
 export function spawnInterval(time: number): number {
@@ -15,30 +19,46 @@ export function spawnInterval(time: number): number {
 }
 
 /**
- * Draws a teammate type from the spawn table for the current time.
+ * Draws a teammate type from the current stage's spawn table. Bosses are never drawn here: they
+ * walk in on their own when the stage timer runs out.
  *
- * @param world - The world (supplies the clock and the seeded RNG).
- * @returns An index into `ENEMY_IDS`.
+ * @param world - The world (supplies the stage and the seeded RNG).
+ * @returns An index into ENEMY_IDS.
  */
 export function pickEnemyKind(world: World): number {
-  let stage = SPAWN_STAGES[0];
-  for (const candidate of SPAWN_STAGES) {
-    if (candidate.fromSeconds <= world.time) {
-      stage = candidate;
-    }
-  }
+  const { weights } = stageDef(world.stage);
   let total = 0;
   for (const id of ENEMY_IDS) {
-    total += stage?.weights[id] ?? 0;
+    total += weights[id] ?? 0;
   }
   let roll = world.rng.next() * total;
   for (let kind = 0; kind < ENEMY_IDS.length; kind++) {
-    roll -= stage?.weights[ENEMY_IDS[kind] ?? 'junior'] ?? 0;
+    roll -= weights[ENEMY_IDS[kind] ?? 'junior'] ?? 0;
     if (roll < 0) {
       return kind;
     }
   }
   return 0;
+}
+
+/**
+ * Puts a new teammate on the ring around the player, just outside the view. A point that falls
+ * outside the room (the player is near a wall) slides to the inside edge of the wall.
+ *
+ * @param world - The world to update.
+ * @param kind - Index into ENEMY_IDS.
+ * @param angle - Angle around the spawn centre, in radians.
+ * @returns The new slot, or -1 when the pool is full.
+ */
+export function spawnOnRing(world: World, kind: number, angle: number): number {
+  const centre = spawnCentre(world);
+  const half = arenaHalf(world);
+  return spawnEnemy(
+    world,
+    kind,
+    clampToRoom(centre.x + Math.cos(angle) * SPAWN.ringRadius, half),
+    clampToRoom(centre.y + Math.sin(angle) * SPAWN.ringRadius, half),
+  );
 }
 
 /**
@@ -62,8 +82,13 @@ export function spawnEnemy(world: World, kind: number, x: number, y: number): nu
   enemies.y[slot] = y;
   enemies.prevX[slot] = x;
   enemies.prevY[slot] = y;
-  // Teammates get tougher the longer the sprint runs.
-  enemies.hp[slot] = def.hp * (1 + world.time * SCALING.hpPerSecond);
+  // Each stage is tougher than the last, and within a stage teammates harden as it goes on. A boss
+  // keeps its listed health (already sized for its stage), so the fight is the same length however
+  // slowly the stage was cleared.
+  const stage = stageDef(world.stage);
+  enemies.hp[slot] = def.boss
+    ? def.hp
+    : def.hp * stage.hpMul * (1 + world.stageTime * SCALING.hpPerSecond);
   enemies.target[slot] = NO_TARGET;
   enemies.knockX[slot] = 0;
   enemies.knockY[slot] = 0;
@@ -91,14 +116,10 @@ export function spawnCentre(world: World): { x: number; y: number } {
 export function spawningSystem(world: World, ctx: StepContext): void {
   world.spawnTimer -= ctx.dt;
   while (world.spawnTimer <= 0) {
-    const centre = spawnCentre(world);
-    const angle = world.rng.next() * Math.PI * 2;
-    spawnEnemy(
-      world,
-      pickEnemyKind(world),
-      centre.x + Math.cos(angle) * SPAWN.ringRadius,
-      centre.y + Math.sin(angle) * SPAWN.ringRadius,
-    );
-    world.spawnTimer += spawnInterval(world.time);
+    spawnOnRing(world, pickEnemyKind(world), world.rng.next() * Math.PI * 2);
+    // A boss fight thins out the regular stream so the boss is the main event.
+    const bossPace = world.bossSpawned && !world.bossDown ? BOSS_SPAWN_SLOWDOWN : 1;
+    world.spawnTimer +=
+      spawnInterval(world.stageTime) * stageDef(world.stage).spawnScale * bossPace;
   }
 }

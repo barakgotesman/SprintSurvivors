@@ -1,4 +1,4 @@
-import { PASSIVE_IDS, RUN_SECONDS } from '@/game/content';
+import { PASSIVE_IDS, STAGES, stageDef } from '@/game/content';
 import { xpToNext } from '@/game/sim';
 import type { Outcome, UpgradeChoice, World } from '@/game/sim';
 
@@ -11,6 +11,14 @@ export interface WeaponSummary {
   readonly level: number;
 }
 
+/** The stage boss as the HUD shows it. */
+export interface BossSummary {
+  /** Key into the teammate names. */
+  readonly id: string;
+  readonly hp: number;
+  readonly maxHp: number;
+}
+
 /**
  * A small copy of the run for the UI, published about ten times a second. React never reads the sim
  * directly (CLAUDE.md section 5), so everything the HUD needs is copied here.
@@ -18,8 +26,14 @@ export interface WeaponSummary {
 export interface RunSnapshot {
   /** Seconds simulated so far. */
   readonly time: number;
-  /** Seconds left in the sprint. */
-  readonly timeLeft: number;
+  /** Stage being played, 1-based, out of `stageCount`, and its key into the stage names. */
+  readonly stage: number;
+  readonly stageCount: number;
+  readonly stageName: string;
+  /** Seconds until this stage's boss walks in (zero once it has). */
+  readonly stageTimeLeft: number;
+  /** The boss while it is alive: its id and health, otherwise undefined. */
+  readonly boss: BossSummary | undefined;
   readonly hp: number;
   readonly maxHp: number;
   readonly level: number;
@@ -43,10 +57,31 @@ export interface RunSummary {
   readonly result: 'won' | 'lost';
   /** Seconds survived. */
   readonly time: number;
+  /** Stages whose boss was closed, the stage reached (1-based) and how many there are. */
+  readonly stagesCleared: number;
+  readonly stageReached: number;
+  readonly stageCount: number;
   readonly kills: number;
   readonly level: number;
   /** Shown on the results screen so a run can be shared and replayed. */
   readonly seed: number;
+}
+
+/**
+ * The living boss's health for the HUD.
+ *
+ * @param world - The simulation to read.
+ * @returns The boss, or undefined when none is alive.
+ */
+function bossSummary(world: World): BossSummary | undefined {
+  if (world.bossSlot < 0 || world.enemies.alive[world.bossSlot] === 0) {
+    return undefined;
+  }
+  return {
+    id: stageDef(world.stage).boss,
+    hp: Math.max(0, world.enemies.hp[world.bossSlot] ?? 0),
+    maxHp: world.bossMaxHp,
+  };
 }
 
 /**
@@ -59,9 +94,14 @@ export interface RunSummary {
  */
 export function buildSnapshot(world: World, kills: number, paused: boolean): RunSnapshot {
   const player = world.players[0];
+  const stage = stageDef(world.stage);
   return {
     time: world.time,
-    timeLeft: Math.max(0, RUN_SECONDS - world.time),
+    stage: world.stage + 1,
+    stageCount: STAGES.length,
+    stageName: stage.nameKey,
+    stageTimeLeft: world.bossSpawned ? 0 : Math.max(0, stage.seconds - world.stageTime),
+    boss: bossSummary(world),
     hp: Math.max(0, player?.hp ?? 0),
     maxHp: player?.maxHp ?? 1,
     level: world.level,
@@ -91,6 +131,9 @@ export function buildSummary(world: World, kills: number): RunSummary {
   return {
     result: world.outcome === 'won' ? 'won' : 'lost',
     time: world.time,
+    stagesCleared: world.stagesCleared,
+    stageReached: world.stage + 1,
+    stageCount: STAGES.length,
     kills,
     level: world.level,
     seed: world.seed,

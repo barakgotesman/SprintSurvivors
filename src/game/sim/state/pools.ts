@@ -85,13 +85,15 @@ export class ProjectilePool extends SlotAllocator {
   }
 }
 
-/** Story points lying on the floor. */
+/** Story points, coffees, magnets and chests lying on the floor. */
 export class PickupPool extends SlotAllocator {
   public readonly x: Float32Array;
   public readonly y: Float32Array;
   public readonly prevX: Float32Array;
   public readonly prevY: Float32Array;
-  /** Story points it is worth. */
+  /** Index into `PICKUP_KIND_IDS`. */
+  public readonly kind: Uint8Array;
+  /** Story points it is worth (gems only). */
   public readonly value: Float32Array;
   /** 1 once it has started flying toward a player; it never stops. */
   public readonly magnet: Uint8Array;
@@ -107,6 +109,7 @@ export class PickupPool extends SlotAllocator {
     this.y = new Float32Array(capacity);
     this.prevX = new Float32Array(capacity);
     this.prevY = new Float32Array(capacity);
+    this.kind = new Uint8Array(capacity);
     this.value = new Float32Array(capacity);
     this.magnet = new Uint8Array(capacity);
   }

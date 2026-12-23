@@ -56,7 +56,10 @@ function hashPools(start: number, world: World): number {
     const alive = at(pickups.alive, i);
     h = hashWord(h, alive);
     if (alive === 1) {
-      h = hashFloat(hashFloat(h, at(pickups.x, i)), at(pickups.y, i));
+      h = hashFloat(
+        hashFloat(hashWord(h, at(pickups.kind, i)), at(pickups.x, i)),
+        at(pickups.y, i),
+      );
     }
   }
   return h;
@@ -74,6 +77,8 @@ export function stateHash(world: World): number {
   h = hashWord(h, world.rng.state);
   h = hashFloat(hashFloat(h, world.xp), world.level);
   h = hashWord(h, world.surgesFired);
+  h = hashWord(hashWord(h, world.stage), world.stageTick);
+  h = hashWord(hashWord(h, world.bossSpawned ? 1 : 0), world.bossDown ? 1 : 0);
   h = hashWord(hashWord(h, world.pendingLevels), world.choices.length);
   h = hashWord(h, world.outcome === 'running' ? 0 : 1);
   return hashPools(hashPlayers(h, world), world);

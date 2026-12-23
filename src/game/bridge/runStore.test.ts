@@ -4,7 +4,11 @@ import type { Snapshot, Summary } from './types';
 
 const snapshot: Snapshot = {
   time: 1,
-  timeLeft: 179,
+  stage: 1,
+  stageCount: 5,
+  stageName: 'backlog',
+  stageTimeLeft: 39,
+  boss: undefined,
   hp: 90,
   maxHp: 100,
   level: 1,
@@ -19,7 +23,16 @@ const snapshot: Snapshot = {
   paused: false,
 };
 
-const summary: Summary = { result: 'won', time: 180, kills: 40, level: 5, seed: 9 };
+const summary: Summary = {
+  result: 'won',
+  time: 180,
+  stagesCleared: 5,
+  stageReached: 5,
+  stageCount: 5,
+  kills: 40,
+  level: 5,
+  seed: 9,
+};
 
 describe('run store', () => {
   beforeEach(() => {

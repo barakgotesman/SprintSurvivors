@@ -27,10 +27,10 @@ describe('steeringSystem', () => {
     expect(sim.world.enemies.y[slot]).toBeCloseTo(0, 6);
   });
 
-  it('speeds up as the sprint goes on', () => {
+  it('speeds up as a stage goes on', () => {
     const early = makeSim();
     const late = makeSim();
-    late.world.time = 120;
+    late.world.stageTime = 30;
     const a = addEnemy(early.world, 'junior', 10, 0);
     const b = addEnemy(late.world, 'junior', 10, 0);
     steer(early);
@@ -57,8 +57,8 @@ describe('steeringSystem', () => {
 
   it('pushes overlapping enemies apart', () => {
     const sim = makeSim();
-    const a = addEnemy(sim.world, 'junior', 20, 0);
-    const b = addEnemy(sim.world, 'junior', 20.3, 0);
+    const a = addEnemy(sim.world, 'junior', 12, 0);
+    const b = addEnemy(sim.world, 'junior', 12.3, 0);
     const before = (sim.world.enemies.x[b] ?? 0) - (sim.world.enemies.x[a] ?? 0);
     steer(sim);
     const after = (sim.world.enemies.x[b] ?? 0) - (sim.world.enemies.x[a] ?? 0);
@@ -67,8 +67,8 @@ describe('steeringSystem', () => {
 
   it('separates exactly stacked enemies deterministically by slot order', () => {
     const sim = makeSim();
-    const a = addEnemy(sim.world, 'junior', 20, 5);
-    const b = addEnemy(sim.world, 'junior', 20, 5);
+    const a = addEnemy(sim.world, 'junior', 12, 5);
+    const b = addEnemy(sim.world, 'junior', 12, 5);
     steer(sim);
     expect(sim.world.enemies.x[a]).not.toBe(sim.world.enemies.x[b]);
     expect(Number.isFinite(sim.world.enemies.x[a])).toBe(true);

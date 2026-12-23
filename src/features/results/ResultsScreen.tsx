@@ -1,6 +1,8 @@
 import type { ReactElement } from 'react';
 import { GlassPanel } from '@/components';
 import { useRun } from '@/game/bridge';
+import type { Summary } from '@/game/bridge';
+import { STAGES } from '@/game/content';
 import { ui } from '@/strings';
 
 /** Props for the results screen. */
@@ -41,6 +43,39 @@ function Stat({ label, value }: { readonly label: string; readonly value: string
   );
 }
 
+/** Shown before any run has ended. */
+const EMPTY_SUMMARY: Summary = {
+  result: 'lost',
+  time: 0,
+  stagesCleared: 0,
+  stageReached: 1,
+  stageCount: STAGES.length,
+  kills: 0,
+  level: 1,
+  seed: 0,
+};
+
+/**
+ * The list of numbers shown on the results screen.
+ *
+ * @param props - The list's props.
+ * @param props.summary - How the run ended, or undefined before it has.
+ * @returns The stats.
+ */
+function StatList({ summary }: { readonly summary: Summary | undefined }): ReactElement {
+  const shown = summary ?? EMPTY_SUMMARY;
+  const stagesText = String(shown.stagesCleared) + ' / ' + String(shown.stageCount);
+  return (
+    <dl>
+      <Stat label={ui.results.stages} value={stagesText} />
+      <Stat label={ui.results.survived} value={survivedText(shown.time)} />
+      <Stat label={ui.results.tasks} value={String(shown.kills)} />
+      <Stat label={ui.results.level} value={String(shown.level)} />
+      <Stat label={ui.results.seed} value={String(shown.seed)} />
+    </dl>
+  );
+}
+
 /**
  * The end-of-sprint summary: how it ended, a few numbers, and the seed so the run can be shared.
  *
@@ -61,12 +96,7 @@ export function ResultsScreen({ onPlayAgain, onMenu }: ResultsScreenProps): Reac
         {won ? ui.results.wonLine : ui.results.lostLine}
       </p>
       <GlassPanel className="w-full px-5 py-3">
-        <dl>
-          <Stat label={ui.results.survived} value={survivedText(summary?.time ?? 0)} />
-          <Stat label={ui.results.tasks} value={String(summary?.kills ?? 0)} />
-          <Stat label={ui.results.level} value={String(summary?.level ?? 1)} />
-          <Stat label={ui.results.seed} value={String(summary?.seed ?? 0)} />
-        </dl>
+        <StatList summary={summary} />
       </GlassPanel>
       <div className="flex w-full flex-col gap-3">
         <button

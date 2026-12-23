@@ -87,6 +87,7 @@ export function addPickup(world: World, x: number, y: number, value: number): nu
   const slot = world.pickups.alloc();
   world.pickups.x[slot] = x;
   world.pickups.y[slot] = y;
+  world.pickups.kind[slot] = 0;
   world.pickups.value[slot] = value;
   world.pickups.magnet[slot] = 0;
   return slot;

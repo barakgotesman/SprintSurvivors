@@ -1,4 +1,5 @@
 import type { Policy, SimCommand, UpgradeChoice } from '@/game/sim';
+import { stageDef } from '@/game/content';
 import { at } from '@/lib';
 
 /** Teammates closer than this push the bot away. */
@@ -9,6 +10,11 @@ const PICKUP_RADIUS = 8;
 const PICKUP_PULL = 0.15;
 /** Softens the push so a teammate at distance zero does not produce infinity. */
 const PUSH_SOFTENING = 0.5;
+
+/** Walls within this distance push the bot back toward the middle, like a player avoiding corners. */
+const WALL_RANGE = 6;
+/** How hard a wall pushes at point-blank range. */
+const WALL_PUSH = 1.2;
 
 /**
  * How much the sensible bot likes each card: a mix of area damage, steady damage and survival.
@@ -61,6 +67,21 @@ function chooseCommand(choices: readonly UpgradeChoice[], pick: number): readonl
 }
 
 /**
+ * How hard the nearest walls on one axis push the bot back toward the middle.
+ *
+ * @param position - The bot's coordinate on this axis.
+ * @param half - Half the room size.
+ * @returns A push that is zero away from the walls and grows close to them.
+ */
+function wallPush(position: number, half: number): number {
+  const toLow = position + half;
+  const toHigh = half - position;
+  const low = toLow < WALL_RANGE ? WALL_PUSH * (1 - toLow / WALL_RANGE) : 0;
+  const high = toHigh < WALL_RANGE ? WALL_PUSH * (1 - toHigh / WALL_RANGE) : 0;
+  return low - high;
+}
+
+/**
  * A sensible bot: it walks away from crowds, drifts toward nearby story points, and takes the most
  * useful card at every level-up. It is not clever; it checks that a careful player can win.
  *
@@ -104,6 +125,9 @@ export const sensibleBot: Policy = (sim) => {
       fy += (dy / d) * PICKUP_PULL;
     }
   }
+  const half = stageDef(world.stage).arenaHalf;
+  fx += wallPush(player.x, half);
+  fy += wallPush(player.y, half);
   const length = Math.hypot(fx, fy);
   if (length === 0) {
     return [];

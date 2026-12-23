@@ -1,7 +1,16 @@
 import { at } from '@/lib';
-import { COMBAT, ENEMY_DEFS, MAX_ENEMY_RADIUS, PLAYER, SCALING, SEPARATION } from '@/game/content';
+import {
+  COMBAT,
+  ENEMY_DEFS,
+  MAX_ENEMY_RADIUS,
+  PLAYER,
+  SCALING,
+  SEPARATION,
+  stageDef,
+} from '@/game/content';
 import { NO_TARGET } from '../state/pools';
 import type { World } from '../state/world';
+import { ENEMY_WALL_MARGIN, arenaHalf, clampToRoom } from './arena';
 import type { StepContext } from './context';
 
 /** Below this, a distance is treated as zero to avoid dividing by it. */
@@ -63,13 +72,30 @@ function separation(world: World, slot: number): void {
  * @param vx - Chase velocity x.
  * @param vy - Chase velocity y.
  * @param dt - Seconds per tick.
+ * @param half - Half the room size, for the wall clamp.
  */
-function moveEnemy(world: World, slot: number, vx: number, vy: number, dt: number): void {
+function moveEnemy(
+  world: World,
+  slot: number,
+  vx: number,
+  vy: number,
+  dt: number,
+  half: number,
+): void {
   const { enemies } = world;
   const knockX = at(enemies.knockX, slot);
   const knockY = at(enemies.knockY, slot);
-  enemies.x[slot] = at(enemies.x, slot) + (vx + at(push, 0) + knockX) * dt;
-  enemies.y[slot] = at(enemies.y, slot) + (vy + at(push, 1) + knockY) * dt;
+  // Walls stop teammates too, so knockback cannot shove anyone out of the room.
+  enemies.x[slot] = clampToRoom(
+    at(enemies.x, slot) + (vx + at(push, 0) + knockX) * dt,
+    half,
+    ENEMY_WALL_MARGIN,
+  );
+  enemies.y[slot] = clampToRoom(
+    at(enemies.y, slot) + (vy + at(push, 1) + knockY) * dt,
+    half,
+    ENEMY_WALL_MARGIN,
+  );
   // The shove fades out on its own, so a hit teammate slides a short way and then resumes.
   const fade = Math.max(0, 1 - COMBAT.knockbackDecay * dt);
   enemies.knockX[slot] = knockX * fade;
@@ -84,9 +110,11 @@ function moveEnemy(world: World, slot: number, vx: number, vy: number, dt: numbe
  * @param ctx - Supplies the tick length.
  */
 export function steeringSystem(world: World, ctx: StepContext): void {
-  const { enemies, players, time } = world;
-  // Enemies speed up the longer the sprint runs.
-  const speedScale = SCALING.speedBase + time * SCALING.speedPerSecond;
+  const { enemies, players, stageTime } = world;
+  // Enemies speed up the longer a stage runs, and each stage starts faster than the last.
+  const speedScale =
+    (SCALING.speedBase + stageTime * SCALING.speedPerSecond) * stageDef(world.stage).speedMul;
+  const half = arenaHalf(world);
   for (let i = 0; i < enemies.highWater; i++) {
     if (enemies.alive[i] === 0) {
       continue;
@@ -111,6 +139,6 @@ export function steeringSystem(world: World, ctx: StepContext): void {
       vy = dy * speed;
     }
     separation(world, i);
-    moveEnemy(world, i, vx, vy, ctx.dt);
+    moveEnemy(world, i, vx, vy, ctx.dt, half);
   }
 }

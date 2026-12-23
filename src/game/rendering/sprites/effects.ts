@@ -30,13 +30,48 @@ export const DIGIT_SIZE = { w: 18, h: 24 } as const;
 /** Canvas size of a paper-bit particle in design units. */
 export const BIT_SIZE = { w: 8, h: 6 } as const;
 
+/** Colours of one gem tier: bigger gems are worth more story points. */
+export interface GemLook {
+  readonly glow: string;
+  readonly light: string;
+  readonly mid: string;
+  readonly dark: string;
+  readonly edge: string;
+}
+
+/** The three gem tiers: gold (1 to 2 points), cyan (3 to 7) and pink (8 and up). */
+export const GEM_LOOKS = {
+  gold: {
+    glow: '255,214,90',
+    light: '#FFF6B8',
+    mid: '#FFD23F',
+    dark: '#E58E12',
+    edge: 'rgba(110,60,5,.8)',
+  },
+  cyan: {
+    glow: '90,220,255',
+    light: '#D8FBFF',
+    mid: '#46D6F5',
+    dark: '#1478C8',
+    edge: 'rgba(5,40,110,.8)',
+  },
+  pink: {
+    glow: '255,120,200',
+    light: '#FFE0F2',
+    mid: '#FF63B8',
+    dark: '#B8197A',
+    edge: 'rgba(100,5,60,.8)',
+  },
+} as const satisfies Record<string, GemLook>;
+
 /**
- * A shiny gold gem (one story point) with a soft glow.
+ * A shiny gem (story points) with a soft glow.
  *
  * @param g - Canvas context, origin at the sprite centre.
+ * @param look - The tier colours.
  */
-export function paintGem(g: CanvasRenderingContext2D): void {
-  glow(g, 0, 0, 7.5, 7.5, '255,214,90', 0.6);
+export function paintGem(g: CanvasRenderingContext2D, look: GemLook = GEM_LOOKS.gold): void {
+  glow(g, 0, 0, 7.5, 7.5, look.glow, 0.6);
   g.beginPath();
   g.moveTo(0, -6);
   g.lineTo(5.2, 0);
@@ -44,13 +79,13 @@ export function paintGem(g: CanvasRenderingContext2D): void {
   g.lineTo(-5.2, 0);
   g.closePath();
   const gradient = g.createLinearGradient(-5, -6, 5, 6);
-  gradient.addColorStop(0, '#FFF6B8');
-  gradient.addColorStop(0.5, '#FFD23F');
-  gradient.addColorStop(1, '#E58E12');
+  gradient.addColorStop(0, look.light);
+  gradient.addColorStop(0.5, look.mid);
+  gradient.addColorStop(1, look.dark);
   g.fillStyle = gradient;
   g.fill();
   g.lineWidth = 0.8;
-  g.strokeStyle = 'rgba(110,60,5,.8)';
+  g.strokeStyle = look.edge;
   g.stroke();
   g.fillStyle = 'rgba(255,255,255,.85)';
   g.beginPath();
@@ -243,4 +278,87 @@ export function paintDigit(g: CanvasRenderingContext2D, digit: number, gold: boo
   gradient.addColorStop(1, gold ? '#FFC21F' : '#D6DEFF');
   g.fillStyle = gradient;
   g.fillText(String(digit), 0, 1);
+}
+
+/** Canvas size of the coffee, magnet and chest pickups in design units. */
+export const LOOT_SIZE = 28;
+
+/**
+ * A takeaway coffee cup seen from above-ish: white lid, brown sleeve, a heart of steam.
+ *
+ * @param g - Canvas context, origin at the sprite centre.
+ */
+export function paintCoffee(g: CanvasRenderingContext2D): void {
+  glow(g, 0, 0, 13, 13, '120,255,160', 0.5);
+  g.beginPath();
+  g.roundRect(-7, -9, 14, 18, 4);
+  const cup = g.createLinearGradient(-7, 0, 7, 0);
+  cup.addColorStop(0, '#FFFFFF');
+  cup.addColorStop(1, '#D9DEF2');
+  g.fillStyle = cup;
+  g.fill();
+  g.lineWidth = 1;
+  g.strokeStyle = 'rgba(10,12,34,.6)';
+  g.stroke();
+  g.fillStyle = '#B5733A';
+  g.fillRect(-7, -2, 14, 7);
+  g.fillStyle = '#6B3A18';
+  g.beginPath();
+  g.roundRect(-8, -11, 16, 4, 2);
+  g.fill();
+  g.fillStyle = '#3FD16B';
+  g.fillRect(-1.2, -6, 2.4, 6);
+  g.fillRect(-3.6, -3.6, 7.2, 2.4);
+}
+
+/**
+ * A red-and-silver horseshoe magnet.
+ *
+ * @param g - Canvas context, origin at the sprite centre.
+ */
+export function paintMagnet(g: CanvasRenderingContext2D): void {
+  glow(g, 0, 0, 13, 13, '255,90,110', 0.5);
+  g.lineCap = 'butt';
+  g.lineWidth = 7;
+  g.strokeStyle = '#E5484D';
+  g.beginPath();
+  g.arc(0, 0, 7, Math.PI, 0, false);
+  g.lineTo(7, 8);
+  g.moveTo(-7, 0);
+  g.lineTo(-7, 8);
+  g.stroke();
+  g.lineWidth = 7;
+  g.strokeStyle = '#F2F5FF';
+  g.beginPath();
+  g.moveTo(-7, 5);
+  g.lineTo(-7, 9);
+  g.moveTo(7, 5);
+  g.lineTo(7, 9);
+  g.stroke();
+}
+
+/**
+ * A golden treasure chest: dropped by bosses, holds a free upgrade.
+ *
+ * @param g - Canvas context, origin at the sprite centre.
+ */
+export function paintChest(g: CanvasRenderingContext2D): void {
+  glow(g, 0, 0, 14, 14, '255,214,90', 0.7);
+  g.beginPath();
+  g.roundRect(-11, -7, 22, 15, 3);
+  const body = g.createLinearGradient(0, -7, 0, 8);
+  body.addColorStop(0, '#C9822F');
+  body.addColorStop(1, '#7A4614');
+  g.fillStyle = body;
+  g.fill();
+  g.lineWidth = 1.2;
+  g.strokeStyle = 'rgba(40,18,4,.9)';
+  g.stroke();
+  g.fillStyle = '#FFD23F';
+  g.fillRect(-11, -1, 22, 3);
+  g.fillRect(-2, -7, 4, 15);
+  g.fillStyle = '#FFF6B8';
+  g.beginPath();
+  g.arc(0, 1, 2.2, 0, Math.PI * 2);
+  g.fill();
 }

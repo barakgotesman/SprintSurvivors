@@ -100,3 +100,20 @@ export class CameraRig {
     this.camera.lookAt(x, 0, z);
   }
 }
+
+/** How far past the wall the camera may look, in world units, so the glowing edge is never hugged. */
+const WALL_PEEK = 2;
+
+/**
+ * Keeps the camera inside the room: it follows the player until the screen edge would pass the wall
+ * by more than a small peek, and stays centred on the room when the screen is wider than the room.
+ *
+ * @param target - Where the camera wants to be along this axis.
+ * @param viewSize - How many world units the screen shows along this axis.
+ * @param half - Half the room's side length.
+ * @returns The camera position along this axis.
+ */
+export function clampCamera(target: number, viewSize: number, half: number): number {
+  const reach = half + WALL_PEEK - viewSize / 2;
+  return reach <= 0 ? 0 : clamp(target, -reach, reach);
+}

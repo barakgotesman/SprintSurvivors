@@ -13,9 +13,14 @@ describe('deathsSystem', () => {
     deathsSystem(world);
     expect(world.enemies.count).toBe(0);
     expect(world.events).toContainEqual({ type: 'enemyKilled', enemy: 'manager', x: 4, y: 2 });
-    expect(world.pickups.count).toBe(1);
-    expect(world.pickups.value[0]).toBe(ENEMIES.manager.points);
-    expect(world.pickups.x[0]).toBe(4);
+    // A tough teammate drops several gems that add up to its points, scattered near where it fell.
+    expect(world.pickups.count).toBeGreaterThanOrEqual(3);
+    let total = 0;
+    for (let i = 0; i < world.pickups.highWater; i++) {
+      if (world.pickups.kind[i] === 0) total += world.pickups.value[i] ?? 0;
+    }
+    expect(total).toBe(ENEMIES.manager.points);
+    expect(Math.abs((world.pickups.x[0] ?? 0) - 4)).toBeLessThan(2);
   });
 
   it('leaves healthy teammates alone', () => {
@@ -47,7 +52,12 @@ describe('pickupsSystem', () => {
     pickupsSystem(world, makeCtx());
     expect(world.pickups.count).toBe(0);
     expect(world.xp).toBe(2);
-    expect(world.events).toContainEqual({ type: 'pickupCollected', player: 0, value: 2 });
+    expect(world.events).toContainEqual({
+      type: 'pickupCollected',
+      player: 0,
+      kind: 'gem',
+      value: 2,
+    });
   });
 
   it('pulls points inside the pickup radius toward the player', () => {

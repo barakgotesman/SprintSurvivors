@@ -1,4 +1,4 @@
-import { RUN_SECONDS, SIM_HZ } from '@/game/content';
+import { RUN_TIME_BUDGET, SIM_HZ } from '@/game/content';
 import { runHeadless, stateHash } from '@/game/sim';
 import type { Policy } from '@/game/sim';
 import { carelessBot, sensibleBot } from './bot';
@@ -22,7 +22,7 @@ interface Row {
  * @returns Process exit code: 0 when both targets are met, 1 otherwise.
  */
 function main(): number {
-  const ticks = RUN_SECONDS * SIM_HZ;
+  const ticks = RUN_TIME_BUDGET * SIM_HZ;
   const rows: Row[] = [
     { name: 'sensible', policy: sensibleBot },
     { name: 'careless', policy: carelessBot },

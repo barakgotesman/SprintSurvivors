@@ -1,4 +1,4 @@
-import { CAPACITY, ENEMIES, TICK_DT } from '@/game/content';
+import { CAPACITY, ENEMIES, PICKUP_KIND, TICK_DT, stageDef } from '@/game/content';
 import type { SimEvent, World } from '@/game/sim';
 import { at } from '@/lib';
 import type { CanvasTexture } from 'three';
@@ -43,6 +43,11 @@ const BIG_HIT = 30;
 const DUST_INTERVAL = 0.09;
 /** The player has to be this fast (world units per second) to kick up dust. */
 const DUST_MIN_SPEED = 1.5;
+/** Gems worth this many story points or more are drawn as the cyan and pink tiers. */
+const MID_GEM = 3;
+const BIG_GEM = 8;
+/** Props keep this far from the wall, in world units. */
+const PROP_WALL_GAP = 2;
 /** Extra world units drawn beyond the screen edge so nothing pops in. */
 const VIEW_MARGIN = 4;
 
@@ -168,7 +173,7 @@ export class EntityDrawer {
       layer.begin();
     }
     this.batch.update(world, dt);
-    this.drawProps(bounds);
+    this.drawProps(bounds, stageDef(world.stage).arenaHalf, world.stage);
     this.batch.collect(world, alpha, dt);
     this.batch.drawShadows(this.shadows);
     this.drawPickups(world, alpha);
@@ -198,11 +203,23 @@ export class EntityDrawer {
    * Adds the props that are on screen.
    *
    * @param bounds - The visible part of the world.
+   * @param half - Half the room size.
+   * @param stage - Stage index, which rearranges the furniture.
    */
-  private drawProps(bounds: Bounds): void {
-    forEachProp(bounds.minX, bounds.maxX, bounds.minY, bounds.maxY, (kind, x, y) => {
-      this.props.push(this.frames.props[kind], x, y);
-    });
+  private drawProps(bounds: Bounds, half: number, stage: number): void {
+    forEachProp(
+      bounds.minX,
+      bounds.maxX,
+      bounds.minY,
+      bounds.maxY,
+      (kind, x, y) => {
+        // Furniture only stands inside the room, a little way from the wall.
+        if (Math.abs(x) < half - PROP_WALL_GAP && Math.abs(y) < half - PROP_WALL_GAP) {
+          this.props.push(this.frames.props[kind], x, y);
+        }
+      },
+      stage,
+    );
   }
 
   /**
@@ -218,12 +235,24 @@ export class EntityDrawer {
         continue;
       }
       const pulse = 1 + Math.sin(this.clock * 6 + i) * 0.08;
+      const kind = at(pickups.kind, i);
+      const value = at(pickups.value, i);
+      let frame = this.frames.gems[value >= BIG_GEM ? 2 : value >= MID_GEM ? 1 : 0];
+      let size = pulse;
+      if (kind === PICKUP_KIND.coffee) {
+        frame = this.frames.coffee;
+      } else if (kind === PICKUP_KIND.magnet) {
+        frame = this.frames.magnet;
+      } else if (kind === PICKUP_KIND.chest) {
+        frame = this.frames.chest;
+        size = 1.5 * pulse;
+      }
       this.pickups.push(
-        this.frames.gem,
+        frame,
         interpolate(at(pickups.prevX, i), at(pickups.x, i), alpha),
         interpolate(at(pickups.prevY, i), at(pickups.y, i), alpha),
-        pulse,
-        pulse,
+        size,
+        size,
       );
     }
   }

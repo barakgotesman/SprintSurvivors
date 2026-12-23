@@ -13,7 +13,11 @@ export interface FrameTable {
   readonly rigs: Readonly<Record<string, RigFrames>>;
   readonly props: Readonly<Record<PropKind, Frame>>;
   readonly glyphs: readonly Frame[];
-  readonly gem: Frame;
+  /** Gem tiers by value (gold, cyan, pink), plus the other pickups. */
+  readonly gems: readonly [Frame, Frame, Frame];
+  readonly coffee: Frame;
+  readonly magnet: Frame;
+  readonly chest: Frame;
   readonly puff: Frame;
   readonly shadow: Frame;
   readonly bit: Frame;
@@ -65,7 +69,10 @@ export function resolveFrames(atlas: SpriteAtlas): FrameTable {
       cooler: need(atlas, 'prop:cooler'),
     },
     glyphs: CODE_GLYPHS.map((_, i) => need(atlas, `glyph:${String(i)}`)),
-    gem: need(atlas, 'gem'),
+    gems: [need(atlas, 'gem'), need(atlas, 'gem:cyan'), need(atlas, 'gem:pink')],
+    coffee: need(atlas, 'coffee'),
+    magnet: need(atlas, 'magnet'),
+    chest: need(atlas, 'chest'),
     puff: need(atlas, 'puff'),
     shadow: need(atlas, 'shadow'),
     bit: need(atlas, 'bit'),

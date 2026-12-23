@@ -15,18 +15,12 @@ import type { BodyStyle } from './body';
 import { DESK, paintDesk } from './desk';
 import { HEAD_RADIUS, paintHead } from './head';
 import type { HeadStyle } from './head';
-import type { Shades } from './paint';
 import { SKIN } from './paint';
 import { DESK_GEAR, HEAD_GEAR, OVERLAY_GEAR, UNDER_DESK_GEAR } from './gear';
 import { part } from './part';
+import { TEAMMATE_STYLES } from './teammateStyles';
+import type { PersonStyle } from './teammateStyles';
 import type { PartDef, RigDef } from './rig';
-
-/** Everything that makes one character look different from another. */
-interface PersonStyle extends HeadStyle, BodyStyle {
-  /** Overall size multiplier. */
-  readonly k: number;
-  readonly backpack?: Shades;
-}
 
 /** Walk-cycle swing of the legs, in radians. */
 const LEG_SWING = 0.55;
@@ -208,58 +202,6 @@ function playerRig(s: PersonStyle): RigDef {
     height: 58 * k,
   };
 }
-
-/** The look of each teammate type (docs/design.md section 3). */
-const TEAMMATE_STYLES: Record<EnemyId, PersonStyle> = {
-  junior: {
-    k: 1,
-    skin: SKIN,
-    hair: ['#9A6A46', '#684025', '#3C2314'],
-    hairStyle: 'messy',
-    shirt: ['#FFE08A', '#F2AE3D', '#B9761F'],
-    pants: ['#5A6BA8', '#3E4C86', '#262F5E'],
-    shoes: ['#F4F6FF', '#C9CEEA', '#8E96BF'],
-    trim: '#7A4A12',
-    hoodie: true,
-    backpack: ['#8C7DFF', '#5546D1', '#34298F'],
-  },
-  pm: {
-    k: 1,
-    skin: ['#FFE0C8', '#EDB48C', '#C58A62'],
-    hair: ['#6A5878', '#35283F', '#18111F'],
-    hairStyle: 'neat',
-    shirt: ['#FFB0D0', '#EE5C97', '#A92F66'],
-    pants: ['#4A4F63', '#32364A', '#1F2233'],
-    shoes: ['#6B3A18', '#4A2610', '#2B1408'],
-    trim: '#FFD23F',
-    badge: true,
-    glasses: true,
-  },
-  sales: {
-    k: 0.85,
-    skin: ['#FFE6CF', '#F4BC93', '#C98A60'],
-    hair: ['#FFE9A0', '#E5B24E', '#A8782A'],
-    hairStyle: 'swoop',
-    shirt: ['#A0F5B0', '#3FC46B', '#1E8043'],
-    pants: ['#3A3F55', '#262A3E', '#161828'],
-    shoes: ['#FF9A3D', '#E0701A', '#A04B0A'],
-    trim: '#FFFFFF',
-    tie: true,
-  },
-  manager: {
-    k: 1.45,
-    skin: ['#F2C7A5', '#D49A72', '#A8704A'],
-    hair: ['#F0F0F8', '#BDBFCF', '#80839A'],
-    hairStyle: 'gray',
-    shirt: ['#A0A7FF', '#5560D8', '#2C318C'],
-    pants: ['#2F3350', '#1E2140', '#10122A'],
-    shoes: ['#2B2B33', '#16161C', '#0A0A0E'],
-    trim: '#E5484D',
-    tie: true,
-    badge: true,
-    angry: true,
-  },
-};
 
 /** The player's look: a dev in a cyan hoodie with headphones. */
 const PLAYER_STYLE: PersonStyle = {

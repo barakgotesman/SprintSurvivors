@@ -2,8 +2,6 @@
 export const SIM_HZ = 60;
 /** Seconds per tick. */
 export const TICK_DT = 1 / SIM_HZ;
-/** Length of one sprint in seconds. Surviving this long wins the run. */
-export const RUN_SECONDS = 180;
 
 /** Starting player numbers (CLAUDE.md section 9). Distances are world units, times seconds. */
 export const PLAYER = {
@@ -31,15 +29,19 @@ export const SPAWN = {
   ringRadius: 16,
 } as const;
 
-/** Enemies get tougher over time: HP x (1 + t * hpPerSecond), speed x (speedBase + t * speedPerSecond). */
+/**
+ * Enemies get tougher as a stage goes on: HP x (1 + t * hpPerSecond), speed x (speedBase + t *
+ * speedPerSecond), where t is seconds since the stage began. Each stage then applies its own
+ * multipliers on top (see `stages.ts`).
+ */
 export const SCALING = {
   hpPerSecond: 1 / 150,
   speedBase: 0.92,
   speedPerSecond: 1 / 480,
 } as const;
 
-/** Surges drop a ring of enemies around the player at fixed times. */
-export const SURGES = { times: [35, 70], count: 24 } as const;
+/** Surges drop a ring of this many enemies around the player at each stage's surge times. */
+export const SURGES = { count: 20 } as const;
 
 /**
  * Steering: how hard teammates shove each other apart so the swarm does not stack into one blob.
@@ -52,7 +54,7 @@ export const SEPARATION = { strength: 6, maxPush: 4, maxNeighbors: 24 } as const
 export const PICKUP = { magnetSpeed: 14 } as const;
 
 /** Fixed pool sizes. A full pool means spawns or drops are skipped, never reallocated. */
-export const CAPACITY = { enemies: 512, projectiles: 512, pickups: 1024 } as const;
+export const CAPACITY = { enemies: 512, projectiles: 512, pickups: 1536 } as const;
 
 /** Spatial hash grid: cell size in world units and bucket count (a power of two). */
 export const SPATIAL = { cellSize: 2, buckets: 4096 } as const;

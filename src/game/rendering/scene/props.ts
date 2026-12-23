@@ -11,6 +11,7 @@ const CLEAR_RADIUS = 3.75;
 /** Large primes that scatter cells (same trick as the spatial hash). */
 const PRIME_X = 73856093;
 const PRIME_Y = 19349663;
+const PRIME_SALT = 83492791;
 const KINDS_PER_HASH = 8;
 const OFFSET_RANGE = 160;
 const SHIFT_X = 3;
@@ -26,13 +27,16 @@ export type PropVisitor = (kind: PropKind, x: number, y: number) => void;
  *
  * @param cx - Cell x index.
  * @param cy - Cell y index.
+ * @param salt - Varies the layout (zero gives the original one).
  * @returns The prop kind and its position, or undefined for an empty cell.
  */
 export function propInCell(
   cx: number,
   cy: number,
+  salt = 0,
 ): { kind: PropKind; x: number; y: number } | undefined {
-  const h = (Math.imul(cx, PRIME_X) ^ Math.imul(cy, PRIME_Y)) >>> 0;
+  // The salt (the stage number) rearranges the furniture so every room looks different.
+  const h = (Math.imul(cx, PRIME_X) ^ Math.imul(cy, PRIME_Y) ^ Math.imul(salt, PRIME_SALT)) >>> 0;
   const slot = h % KINDS_PER_HASH;
   let kind: PropKind | undefined;
   if (slot <= 2) {
@@ -65,6 +69,7 @@ export function propInCell(
  * @param minY - Top edge.
  * @param maxY - Bottom edge.
  * @param visit - Receives each prop.
+ * @param salt - Varies the layout (the stage number).
  */
 export function forEachProp(
   minX: number,
@@ -72,6 +77,7 @@ export function forEachProp(
   minY: number,
   maxY: number,
   visit: PropVisitor,
+  salt = 0,
 ): void {
   // One extra cell on every side: a prop's sprite is bigger than its anchor point.
   const x0 = Math.floor(minX / CELL_SIZE) - 1;
@@ -80,7 +86,7 @@ export function forEachProp(
   const y1 = Math.floor(maxY / CELL_SIZE) + 1;
   for (let cy = y0; cy <= y1; cy++) {
     for (let cx = x0; cx <= x1; cx++) {
-      const prop = propInCell(cx, cy);
+      const prop = propInCell(cx, cy, salt);
       if (prop) {
         visit(prop.kind, prop.x, prop.y);
       }

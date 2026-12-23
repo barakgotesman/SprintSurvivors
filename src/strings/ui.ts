@@ -1,7 +1,7 @@
 /** Menu screen copy. Short, direct and a little dry; the teammates carry the jokes. */
 const menu = {
   title: 'Sprint Survivors',
-  tagline: 'Three minutes. Hundreds of quick tasks.',
+  tagline: 'Five stages. Hundreds of quick tasks.',
   start: 'PLAY',
   settings: 'Settings',
   howTo: 'How to play',
@@ -36,8 +36,8 @@ const howTo = {
       text: 'Each level-up is a Sprint Retro: choose 1 of 3 improvements.',
     },
     {
-      title: 'Survive 3 minutes',
-      text: 'Teammates mean well, but there are hundreds. Keep moving.',
+      title: 'Clear 5 stages',
+      text: 'Each stage is a new room and a new crowd, with a boss at the end. Close the boss to move on, and grab the chest it drops.',
     },
   ],
 } as const;
@@ -52,10 +52,31 @@ const run = {
   levelUp: 'LEVEL UP!',
   level: 'Level',
   tasksClosed: 'Tasks closed',
-  timeLeft: 'Time left',
+  timeLeft: 'Time until the boss',
+  stage: 'Stage',
+  bossIn: 'Boss in',
+  bossHere: 'BOSS',
+  stageCleared: 'Stage cleared!',
+  stageCoffee: 'Coffee break: HP restored',
   storyPoints: 'Story points',
   errorTitle: 'The sprint hit a snag',
   backToMenu: 'Back to menu',
+} as const;
+
+/** Stage names, keyed by the `nameKey` of each stage in `game/content`. */
+const stages = {
+  backlog: 'Backlog Grooming',
+  design: 'Design Review',
+  qa: 'QA Cycle',
+  sync: 'Stakeholder Sync',
+  board: 'Board Meeting',
+} as const;
+
+/** Pickup toast copy. */
+const loot = {
+  coffee: 'Coffee! HP restored',
+  magnet: 'Magnet! Everything flies to you',
+  chest: 'Chest! Free upgrade',
 } as const;
 
 /** Sprint Retro (level-up) copy. */
@@ -74,6 +95,7 @@ const results = {
   wonLine: 'Every task closed. Somehow.',
   lostLine: 'The backlog wins this time.',
   survived: 'Time survived',
+  stages: 'Stages cleared',
   tasks: 'Tasks closed',
   level: 'Level reached',
   seed: 'Seed',
@@ -89,4 +111,4 @@ const errors = {
 } as const;
 
 /** All user-facing UI text, kept in one module so localization stays possible later. */
-export const ui = { menu, settings, howTo, run, retro, results, errors } as const;
+export const ui = { menu, settings, howTo, run, retro, results, errors, stages, loot } as const;
