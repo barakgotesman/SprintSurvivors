@@ -14,6 +14,8 @@ const snapshot: Snapshot = {
   enemies: 4,
   outcome: 'running',
   weapons: [{ id: 'laptop', level: 1 }],
+  passives: [],
+  choices: [],
   paused: false,
 };
 

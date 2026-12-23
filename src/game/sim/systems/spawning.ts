@@ -65,6 +65,9 @@ export function spawnEnemy(world: World, kind: number, x: number, y: number): nu
   // Teammates get tougher the longer the sprint runs.
   enemies.hp[slot] = def.hp * (1 + world.time * SCALING.hpPerSecond);
   enemies.target[slot] = NO_TARGET;
+  enemies.knockX[slot] = 0;
+  enemies.knockY[slot] = 0;
+  enemies.hitCooldown[slot] = 0;
   return slot;
 }
 

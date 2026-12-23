@@ -1,4 +1,5 @@
-import { CAPACITY, ENEMIES, ENEMY_DEFS, PLAYER } from '@/game/content';
+import { CAPACITY, ENEMIES, ENEMY_DEFS, PLAYER, TICK_DT, WEAPONS } from '@/game/content';
+import { orbitBodyPosition } from '@/game/sim';
 import type { SimEvent, World } from '@/game/sim';
 import { at } from '@/lib';
 import { SpriteLayer } from '../instancing/spriteLayer';
@@ -24,7 +25,9 @@ export const LAYER_ORDER = {
 
 const MAX_PROPS = 160;
 const MAX_PLAYERS = 2;
-const MAX_CHARACTERS = CAPACITY.enemies + MAX_PLAYERS;
+/** Most orbiting bodies drawn at once (three per weapon at its top level, per player). */
+const MAX_ORBIT_BODIES = 12;
+const MAX_CHARACTERS = CAPACITY.enemies + MAX_PLAYERS + MAX_ORBIT_BODIES;
 const MAX_PARTICLES = 384;
 /** Seconds a teammate flashes white after being hit. */
 const FLASH_SECONDS = 0.08;
@@ -77,6 +80,7 @@ export class EntityDrawer {
   private readonly itemFrame: (Frame | undefined)[] = new Array<Frame | undefined>(MAX_CHARACTERS);
   private readonly order = new Int32Array(MAX_CHARACTERS);
   private itemCount = 0;
+  private readonly bodyPoint = { x: 0, y: 0 };
   private playerHeading = 0;
   private hurt = 0;
   private clock = 0;
@@ -131,6 +135,11 @@ export class EntityDrawer {
       this.particles.spawnBits(event.x, event.y, BITS_PER_KILL, this.random);
     } else if (event.type === 'playerHit') {
       this.hurt = HURT_SECONDS;
+    } else if (event.type === 'shockwave') {
+      this.particles.spawnRing(event.x, event.y, event.radius, false);
+    } else if (event.type === 'zoneStrike') {
+      this.particles.spawnRing(event.x, event.y, event.radius, true);
+      this.particles.spawnPuff(event.x, event.y, event.radius * 1.4);
     }
   }
 
@@ -156,7 +165,7 @@ export class EntityDrawer {
     this.drawCharacters();
     this.drawProjectiles(world, alpha);
     this.particles.update(dt);
-    this.particles.draw(this.effects, this.frames.puff, this.frames.bit);
+    this.particles.draw(this.effects, this.frames);
     this.drawHud(world, alpha);
     for (const layer of this.layers) {
       layer.end();
@@ -242,8 +251,45 @@ export class EntityDrawer {
       this.itemFlash[n] = 0;
       n++;
     }
+    n = this.collectOrbitBodies(world, alpha, n);
     this.itemCount = n;
     sortByKey(this.order, n, this.itemY);
+  }
+
+  /**
+   * Adds the Rubber Ducks circling each player, using the same positions the sim hits with.
+   *
+   * @param world - The simulation.
+   * @param alpha - Position between the last two ticks.
+   * @param start - Index of the next free item.
+   * @returns The index of the next free item after the ducks.
+   */
+  private collectOrbitBodies(world: World, alpha: number, start: number): number {
+    let n = start;
+    for (const player of world.players) {
+      if (!player.alive) {
+        continue;
+      }
+      const cx = interpolate(player.prevX, player.x, alpha);
+      const cy = interpolate(player.prevY, player.y, alpha);
+      for (const slot of player.weapons) {
+        const def = WEAPONS[slot.id];
+        const level = def.behavior === 'orbit' ? def.levels[slot.level - 1] : undefined;
+        if (!level) {
+          continue;
+        }
+        // The phase advanced during the last tick, so step back by the unfinished part of it.
+        const phase = slot.phase - level.speed * TICK_DT * (1 - alpha);
+        for (let i = 0; i < level.count && n < MAX_CHARACTERS; i++) {
+          orbitBodyPosition(cx, cy, phase, level, i, this.bodyPoint);
+          this.setItem(n, this.bodyPoint.x, this.bodyPoint.y, this.frames.duck);
+          this.itemShadow[n] = level.bodyRadius * 2.4;
+          this.itemFlash[n] = 0;
+          n++;
+        }
+      }
+    }
+    return n;
   }
 
   /**

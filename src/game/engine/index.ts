@@ -4,4 +4,4 @@ export type { RunCallbacks, RunOptions, RunSettings } from './lifecycle';
 export { GameLoop } from './loop';
 export type { LoopCallbacks } from './loop';
 export { buildSnapshot, buildSummary } from './snapshot';
-export type { RunSnapshot, RunSummary, WeaponSummary } from './snapshot';
+export type { CardChoice, RunSnapshot, RunSummary, WeaponSummary } from './snapshot';

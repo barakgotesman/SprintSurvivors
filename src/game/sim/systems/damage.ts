@@ -1,6 +1,6 @@
-import { ENEMY_DEFS, MAX_ENEMY_RADIUS, PLAYER } from '@/game/content';
+import { COMBAT, ENEMY_DEFS, MAX_ENEMY_RADIUS, PLAYER } from '@/game/content';
 import { at, distSq } from '@/lib';
-import type { World } from '../state/world';
+import type { PlayerState, World } from '../state/world';
 import type { StepContext } from './context';
 
 /**
@@ -40,6 +40,24 @@ function projectileHits(world: World): void {
 }
 
 /**
+ * Recharges a player's shield one charge at a time while it is below its maximum.
+ *
+ * @param player - The player.
+ * @param dt - Seconds per tick.
+ */
+function rechargeShield(player: PlayerState, dt: number): void {
+  if (player.shield >= player.shieldMax) {
+    player.shieldTimer = COMBAT.shieldRecharge;
+    return;
+  }
+  player.shieldTimer -= dt;
+  if (player.shieldTimer <= 0) {
+    player.shield++;
+    player.shieldTimer = COMBAT.shieldRecharge;
+  }
+}
+
+/**
  * Applies contact damage from teammates touching a player. A player takes the strongest touching
  * teammate's damage, then gets a short immunity window so a crowd cannot melt them in one tick.
  *
@@ -50,6 +68,7 @@ function contactDamage(world: World, dt: number): void {
   const { enemies, hash, queryBuffer, events } = world;
   for (const player of world.players) {
     player.invuln = Math.max(0, player.invuln - dt);
+    rechargeShield(player, dt);
     if (!player.alive || player.invuln > 0) {
       continue;
     }
@@ -69,6 +88,13 @@ function contactDamage(world: World, dt: number): void {
     if (damage <= 0) {
       continue;
     }
+    if (player.shield > 0) {
+      // The shield soaks the whole hit, and the usual immunity window still applies.
+      player.shield--;
+      player.invuln = PLAYER.invulnSeconds;
+      continue;
+    }
+    damage *= 1 - player.stats.damageReduction;
     player.hp = Math.max(0, player.hp - damage);
     player.invuln = PLAYER.invulnSeconds;
     events.push({ type: 'playerHit', player: player.index, damage });

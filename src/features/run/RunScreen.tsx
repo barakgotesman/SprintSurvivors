@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import type { ReactElement } from 'react';
 import { useRun } from '@/game/bridge';
+import { SprintRetro } from '@/features/upgrades';
 import { useUiStore } from '@/state';
 import { CanvasHost } from './CanvasHost';
 import { Hud } from './Hud';
@@ -37,6 +38,7 @@ export function RunScreen(): ReactElement {
       <CanvasHost />
       <JoystickView />
       <Hud />
+      <SprintRetro />
       {status === 'loading' && <LoadingOverlay />}
       {status === 'running' && paused && <PauseOverlay />}
       {status === 'error' && <ErrorOverlay message={error ?? ''} />}

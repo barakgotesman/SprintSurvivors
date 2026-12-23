@@ -36,8 +36,15 @@ describe('golden replay', () => {
     expect(hasNonFinite(enemies.y, enemies.highWater)).toBe(false);
   });
 
-  it('is lost by a player who never moves', () => {
-    const result = runHeadless({ seed: 4, ticks: 3000 });
+  it('is lost by a player who never moves (but still answers the Sprint Retro)', () => {
+    const result = runHeadless({
+      seed: 4,
+      ticks: 3000,
+      policy: (sim) =>
+        sim.world.choices.length > 0
+          ? [{ type: 'chooseUpgrade', playerIndex: 0, choiceIndex: 0 }]
+          : [],
+    });
     expect(result.sim.world.outcome).toBe('lost');
     expect(result.ticksRun).toBeLessThan(3000);
   });

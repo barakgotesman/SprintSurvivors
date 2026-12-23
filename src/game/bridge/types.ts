@@ -4,6 +4,8 @@ import type { RunSnapshot, RunSummary, WeaponSummary } from '@/game/engine';
 export type Snapshot = RunSnapshot;
 /** How a finished run ended. */
 export type Summary = RunSummary;
+/** A card offered in the Sprint Retro. */
+export type { CardChoice as Card } from '@/game/engine';
 /** A weapon in the player's build. */
 export type BuildWeapon = WeaponSummary;
 

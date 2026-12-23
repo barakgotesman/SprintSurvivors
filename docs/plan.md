@@ -221,6 +221,14 @@ Defined once in `src/dev/scenarios.ts`, reused by every phase:
 - The Retro works by tap, click and keys, and passes an axe accessibility check.
 
 **Not in this phase:** evolutions, the boss, meta currency.
+
+**Status: built; playable at `http://localhost:5180/`.** Results and deviations:
+- **Sprint Retro works** (checked in desktop Chrome): the world freezes on a level-up, three cards slide up (icon tile, name, description, level pips, NEW tag, hotkey badge), hover or focus lifts one card and dims the others, and a pick by click or by keys 1/2/3 resumes the run and updates the HUD build rows. Reduced motion skips the slide.
+- **Weapons and passives:** 4 weapons, one per behavior kind (Laptop `projectile`, Rubber Duck `orbit`, Force Push `shockwave`, Stack Overflow `zone`) and all 8 passives from CLAUDE.md section 2, each 3 to 5 levels, all pure data. The plan said 6 to 8 weapons and passives; this is 12 items. CI Pipeline and Server Rack are not built (the Server Rack needs the physics phase).
+- **Sim rules:** level-ups pause the sim until `chooseUpgrade`; the offer picker is pure and seeded, weights owned items above new ones, never offers maxed items, respects the 6-weapon and 6-passive slots, and filters `coopOnly` items out of solo runs. Stats, shield, knockback and the orbit hit interval are covered by unit tests (166 sim tests).
+- **Balance exit criterion met on 50 seeds:** sensible bot 82% wins, careless 0%. See `docs/balance.md`.
+- **Deviations:** each weapon kind has a unit test but not its own golden replay (the golden run still uses the Laptop and picks the first card); no axe accessibility check (no browser test runner installed); `framer-motion` was not needed, the slide is a CSS keyframe.
+- **Also fixed:** the headless runner now counts simulated ticks, so answering a Retro no longer spends the time budget; the player's HUD shows weapon and passive rows with real drawn icons.
 **User review gate (checkpoint B):** a full 3-minute run with level-ups.
 
 ## Phase 6: Rapier 2D

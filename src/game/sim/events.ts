@@ -12,5 +12,13 @@ export type SimEvent =
   | { readonly type: 'playerDown'; readonly player: number }
   | { readonly type: 'pickupCollected'; readonly player: number; readonly value: number }
   | { readonly type: 'levelUp'; readonly level: number }
+  | { readonly type: 'upgradeChosen'; readonly player: number; readonly id: string }
+  | { readonly type: 'shockwave'; readonly x: number; readonly y: number; readonly radius: number }
+  | {
+      readonly type: 'zoneStrike';
+      readonly x: number;
+      readonly y: number;
+      readonly radius: number;
+    }
   | { readonly type: 'surge'; readonly index: number }
   | { readonly type: 'runEnded'; readonly result: 'won' | 'lost'; readonly time: number };

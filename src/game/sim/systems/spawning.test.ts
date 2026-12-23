@@ -1,4 +1,4 @@
-import { ENEMIES, ENEMY_IDS, SPAWN, SURGES } from '@/game/content';
+import { ENEMIES, ENEMY_IDS, SCALING, SPAWN, SURGES } from '@/game/content';
 import { describe, expect, it } from 'vitest';
 import { makeCtx, makeSim } from '../testHelpers';
 import { runEndSystem } from './runEnd';
@@ -49,7 +49,10 @@ describe('spawnEnemy', () => {
     world.time = 90;
     const late = spawnEnemy(world, 0, 5, 5);
     expect(world.enemies.hp[early]).toBeCloseTo(ENEMIES.junior.hp, 4);
-    expect(world.enemies.hp[late]).toBeCloseTo(ENEMIES.junior.hp * 2, 4);
+    expect(world.enemies.hp[late]).toBeCloseTo(
+      ENEMIES.junior.hp * (1 + 90 * SCALING.hpPerSecond),
+      3,
+    );
   });
 
   it('returns -1 when the pool is full', () => {

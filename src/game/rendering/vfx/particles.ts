@@ -4,6 +4,19 @@ import type { SpriteLayer } from '../instancing/spriteLayer';
 /** What a particle looks like. */
 const PUFF = 0;
 const BIT = 1;
+const RING_BLUE = 2;
+const RING_ORANGE = 3;
+
+/** How long a shockwave or strike ring takes to expand and fade, in seconds. */
+const RING_SECONDS = 0.4;
+
+/** The sprite frames the pool draws with. */
+export interface ParticleFrames {
+  readonly puff: Frame;
+  readonly bit: Frame;
+  readonly ringBlue: Frame;
+  readonly ringOrange: Frame;
+}
 
 /** How long a kill puff lasts, in seconds. */
 const PUFF_SECONDS = 0.35;
@@ -78,6 +91,19 @@ export class ParticlePool {
   }
 
   /**
+   * Spawns an expanding ring: blue for Force Push, orange for a Stack Overflow strike.
+   *
+   * @param x - World x.
+   * @param y - World y (sim y).
+   * @param radius - Final radius in world units.
+   * @param orange - True for the orange strike ring.
+   */
+  public spawnRing(x: number, y: number, radius: number, orange: boolean): void {
+    const i = this.take(orange ? RING_ORANGE : RING_BLUE, x, y, RING_SECONDS);
+    this.scale[i] = radius * 2;
+  }
+
+  /**
    * Spawns scraps of paper flying outwards.
    *
    * @param x - World x.
@@ -120,23 +146,38 @@ export class ParticlePool {
    * Adds every live particle to a sprite layer.
    *
    * @param layer - The layer to draw into.
-   * @param puff - Frame of the puff sprite.
-   * @param bit - Frame of the paper-bit sprite.
+   * @param frames - The sprite frames to draw with.
    */
-  public draw(layer: SpriteLayer, puff: Frame, bit: Frame): void {
+  public draw(layer: SpriteLayer, frames: ParticleFrames): void {
     for (let i = 0; i < this.capacity; i++) {
-      const life = this.life[i] ?? 0;
-      if (life <= 0) {
-        continue;
+      if ((this.life[i] ?? 0) > 0) {
+        this.drawOne(layer, frames, i);
       }
-      const t = life / (this.maxLife[i] ?? 1);
-      if (this.kind[i] === PUFF) {
-        // A puff grows while it fades.
-        const grow = (this.scale[i] ?? 1) * (1.8 - t * 0.8);
-        layer.push(puff, this.x[i] ?? 0, this.y[i] ?? 0, grow, grow, 0, t);
-      } else {
-        layer.push(bit, this.x[i] ?? 0, this.y[i] ?? 0, 1, 1, this.rotation[i] ?? 0, t);
-      }
+    }
+  }
+
+  /**
+   * Adds one live particle: puffs grow while they fade, paper bits spin, rings expand.
+   *
+   * @param layer - The layer to draw into.
+   * @param frames - The sprite frames to draw with.
+   * @param i - The particle's slot.
+   */
+  private drawOne(layer: SpriteLayer, frames: ParticleFrames, i: number): void {
+    const t = (this.life[i] ?? 0) / (this.maxLife[i] ?? 1);
+    const x = this.x[i] ?? 0;
+    const y = this.y[i] ?? 0;
+    const kind = this.kind[i];
+    if (kind === PUFF) {
+      const grow = (this.scale[i] ?? 1) * (1.8 - t * 0.8);
+      layer.push(frames.puff, x, y, grow, grow, 0, t);
+    } else if (kind === BIT) {
+      layer.push(frames.bit, x, y, 1, 1, this.rotation[i] ?? 0, t);
+    } else {
+      // A ring expands from a third of its size to full while it fades out.
+      const frame = kind === RING_ORANGE ? frames.ringOrange : frames.ringBlue;
+      const size = ((this.scale[i] ?? 1) / frame.width) * (0.35 + 0.65 * (1 - t));
+      layer.push(frame, x, y, size, size, 0, t);
     }
   }
 

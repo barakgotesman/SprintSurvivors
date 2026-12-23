@@ -10,6 +10,9 @@ import type { StepContext } from './context';
  */
 export function applyCommandsSystem(world: World, ctx: StepContext): void {
   for (const command of ctx.commands) {
+    if (command.type !== 'setIntent') {
+      continue;
+    }
     const player = world.players[command.playerIndex];
     if (!player) {
       continue;

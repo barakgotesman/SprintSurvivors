@@ -14,7 +14,7 @@ export const PLAYER = {
   /** Body radius used for contact with teammates. */
   radius: 0.6,
   /** Story points inside this distance start flying toward the player. */
-  pickupRadius: 3,
+  pickupRadius: 5,
   /** Story points inside this distance are collected. */
   collectRadius: 0.8,
 } as const;
@@ -33,7 +33,7 @@ export const SPAWN = {
 
 /** Enemies get tougher over time: HP x (1 + t * hpPerSecond), speed x (speedBase + t * speedPerSecond). */
 export const SCALING = {
-  hpPerSecond: 1 / 90,
+  hpPerSecond: 1 / 150,
   speedBase: 0.92,
   speedPerSecond: 1 / 480,
 } as const;
@@ -56,3 +56,29 @@ export const CAPACITY = { enemies: 512, projectiles: 512, pickups: 1024 } as con
 
 /** Spatial hash grid: cell size in world units and bucket count (a power of two). */
 export const SPATIAL = { cellSize: 2, buckets: 4096 } as const;
+
+/** Upgrade choices (the Sprint Retro). */
+export const UPGRADES = {
+  /** How many cards are offered at each level-up. */
+  choicesPerLevel: 3,
+  /** Most weapons and most passives a player can hold. */
+  maxWeapons: 6,
+  maxPassives: 6,
+  /** Offer weights: upgrading something owned is a little more likely than a new item. */
+  ownedWeight: 3,
+  newWeight: 2,
+  /** Fraction of max HP restored when Espresso is picked. */
+  espressoHeal: 0.3,
+} as const;
+
+/** Combat details shared by several weapons. */
+export const COMBAT = {
+  /** Seconds before the same teammate can be hit by an orbiting body again. */
+  orbitHitInterval: 0.35,
+  /** Knockback speed decays like this per second (higher stops sooner). */
+  knockbackDecay: 6,
+  /** Seconds for the Unit Tests shield to recharge one charge. */
+  shieldRecharge: 12,
+  /** Damage reduction can never exceed this fraction. */
+  maxDamageReduction: 0.6,
+} as const;

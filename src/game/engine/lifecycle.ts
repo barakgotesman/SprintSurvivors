@@ -48,6 +48,8 @@ export class RunController {
   private ended = false;
   private tornDown = false;
   private lastSnapshotAt = 0;
+  /** A card the player picked, applied on the next tick (the sim reads commands in `step`). */
+  private pendingPick = -1;
 
   /**
    * Use `RunController.start`; the constructor expects a ready renderer.
@@ -156,6 +158,16 @@ export class RunController {
     this.renderer.setReducedMotion(settings.reducedMotion);
   }
 
+  /**
+   * Picks a card in the Sprint Retro (the `chooseUpgrade` command). It takes effect on the next
+   * tick, which the loop runs even though the world is holding still.
+   *
+   * @param index - Which card, from 0 to 2.
+   */
+  public chooseUpgrade(index: number): void {
+    this.pendingPick = index;
+  }
+
   /** Stops the loop and frees everything. Safe to call more than once. */
   public teardown(): void {
     if (this.tornDown) {
@@ -183,6 +195,10 @@ export class RunController {
     const commands: SimCommand[] = [
       { type: 'setIntent', playerIndex: 0, x: intent.x, y: intent.y },
     ];
+    if (this.pendingPick >= 0) {
+      commands.push({ type: 'chooseUpgrade', playerIndex: 0, choiceIndex: this.pendingPick });
+      this.pendingPick = -1;
+    }
     const events = step(this.sim, commands);
     this.renderer.handleEvents(events);
     this.react(events);
@@ -199,6 +215,9 @@ export class RunController {
         this.kills++;
       } else if (event.type === 'levelUp') {
         this.callbacks.onLevelUp(event.level);
+        this.publish();
+      } else if (event.type === 'upgradeChosen') {
+        this.publish();
       }
     }
     if (!this.ended && this.sim.world.outcome !== 'running') {

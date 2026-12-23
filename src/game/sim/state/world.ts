@@ -1,17 +1,49 @@
 import { CAPACITY, PLAYER, SEPARATION, SPATIAL, STARTING_WEAPON } from '@/game/content';
-import type { WeaponId } from '@/game/content';
+import type { PassiveId, WeaponId } from '@/game/content';
+import { PASSIVE_IDS } from '@/game/content';
 import { Rng } from '@/lib';
 import type { SimEvent } from '../events';
 import { EnemyPool, PickupPool, ProjectilePool } from './pools';
 import { SpatialHash } from './spatialHash';
 
-/** A weapon a player owns and its running timer. */
+/** A weapon a player owns and its running state. */
 export interface WeaponSlot {
   readonly id: WeaponId;
   /** Starts at 1. */
   level: number;
-  /** Seconds until the next volley; at or below zero means ready. */
+  /** Seconds until the next volley or blast; at or below zero means ready. */
   cooldown: number;
+  /** Angle in radians of the first orbiting body (orbit weapons only). */
+  phase: number;
+}
+
+/** The player's stat multipliers, worked out from their passives. */
+export interface PlayerStats {
+  /** Multiplier on how fast weapons recharge (1 = normal). */
+  readonly fireRate: number;
+  /** Multiplier on all weapon damage. */
+  readonly damage: number;
+  /** Extra projectiles per volley for projectile weapons. */
+  readonly extraProjectiles: number;
+  /** Fraction of contact damage ignored, 0 to 0.6. */
+  readonly damageReduction: number;
+  /** Multiplier on movement speed. */
+  readonly speed: number;
+  /** Multiplier on the pickup radius. */
+  readonly pickupRadius: number;
+  /** Extra max HP. */
+  readonly maxHpBonus: number;
+  /** Most hits the shield can absorb before it needs to recharge. */
+  readonly shieldCharges: number;
+}
+
+/** One card offered in the Sprint Retro. */
+export interface UpgradeChoice {
+  readonly kind: 'weapon' | 'passive';
+  /** A key of `WEAPONS` or `PASSIVES`. */
+  readonly id: string;
+  /** The level the item will have once chosen (1 means a new item). */
+  readonly level: number;
 }
 
 /**
@@ -35,6 +67,13 @@ export interface PlayerState {
   invuln: number;
   pickupRadius: number;
   weapons: WeaponSlot[];
+  /** Level of each passive, indexed like `PASSIVE_IDS` (0 = not owned). */
+  passives: number[];
+  stats: PlayerStats;
+  /** Hits the shield can still absorb, its maximum, and seconds until the next recharge. */
+  shield: number;
+  shieldMax: number;
+  shieldTimer: number;
 }
 
 /** Whether the run is still going, and how it ended. */
@@ -57,9 +96,15 @@ export interface World {
   readonly queryBuffer: Int32Array;
   /** Small buffer for separation queries: its size is the neighbour cap. */
   readonly neighborBuffer: Int32Array;
+  /** A second full-size buffer for queries made while the first is still being read. */
+  readonly scratchBuffer: Int32Array;
   /** Story points toward the next level. */
   xp: number;
   level: number;
+  /** Cards waiting for a pick. While this is not empty the sim is paused. */
+  choices: UpgradeChoice[];
+  /** Levels gained that have not been offered yet (a big pickup can skip several levels). */
+  pendingLevels: number;
   /** Seconds until the next enemy spawns. */
   spawnTimer: number;
   /** How many scheduled surges have fired. */
@@ -79,6 +124,18 @@ export interface SimConfig {
 
 /** Spacing between two players at the start of a co-op run. */
 const COOP_START_SPACING = 1.5;
+
+/** Stats of a player with no passives. */
+export const BASE_STATS: PlayerStats = {
+  fireRate: 1,
+  damage: 1,
+  extraProjectiles: 0,
+  damageReduction: 0,
+  speed: 1,
+  pickupRadius: 1,
+  maxHpBonus: 0,
+  shieldCharges: 0,
+};
 
 /**
  * Builds a player at a starting position with the starting weapon.
@@ -103,7 +160,12 @@ function createPlayer(index: number, x: number, y: number): PlayerState {
     intentY: 0,
     invuln: 0,
     pickupRadius: PLAYER.pickupRadius,
-    weapons: [{ id: STARTING_WEAPON, level: 1, cooldown: 0 }],
+    weapons: [{ id: STARTING_WEAPON, level: 1, cooldown: 0, phase: 0 }],
+    passives: PASSIVE_IDS.map(() => 0),
+    stats: BASE_STATS,
+    shield: 0,
+    shieldMax: 0,
+    shieldTimer: 0,
   };
 }
 
@@ -132,11 +194,17 @@ export function createWorld(config: SimConfig): World {
     hash: new SpatialHash(CAPACITY.enemies, SPATIAL.cellSize, SPATIAL.buckets),
     queryBuffer: new Int32Array(CAPACITY.enemies),
     neighborBuffer: new Int32Array(SEPARATION.maxNeighbors),
+    scratchBuffer: new Int32Array(CAPACITY.enemies),
     xp: 0,
     level: 1,
+    choices: [],
+    pendingLevels: 0,
     spawnTimer: 0,
     surgesFired: 0,
     outcome: 'running',
     events: [],
   };
 }
+
+/** A passive id type re-exported for modules that index `PlayerState.passives` by name. */
+export type { PassiveId };

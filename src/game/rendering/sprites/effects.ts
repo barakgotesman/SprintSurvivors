@@ -18,6 +18,12 @@ export const SHADOW_SIZE = 64;
 /** Canvas size of the player's HP capsule parts in design units. */
 export const HP_BAR_SIZE = { w: 64, h: 12 } as const;
 
+/** Canvas size of the orbiting Rubber Duck in design units. */
+export const DUCK_SIZE = 32;
+
+/** Canvas size of a shockwave or strike ring in design units. */
+export const RING_SIZE = 64;
+
 /** Canvas size of a paper-bit particle in design units. */
 export const BIT_SIZE = { w: 8, h: 6 } as const;
 
@@ -157,4 +163,59 @@ export function paintBit(g: CanvasRenderingContext2D): void {
   g.strokeStyle = 'rgba(10,12,34,.4)';
   g.lineWidth = 0.6;
   g.strokeRect(-BIT_SIZE.w / 2 + 1, -BIT_SIZE.h / 2 + 1, BIT_SIZE.w - 2, BIT_SIZE.h - 2);
+}
+
+/**
+ * The orbiting Rubber Duck seen from above: a yellow body, orange beak and a glint.
+ *
+ * @param g - Canvas context, origin at the sprite centre.
+ */
+export function paintDuck(g: CanvasRenderingContext2D): void {
+  g.beginPath();
+  g.ellipse(0, 0, 9.5, 11.5, 0, 0, Math.PI * 2);
+  const body = g.createRadialGradient(-3, -4, 1, 0, 0, 13);
+  body.addColorStop(0, '#FFF6B0');
+  body.addColorStop(0.6, '#FFD23F');
+  body.addColorStop(1, '#D98E12');
+  g.fillStyle = body;
+  g.fill();
+  g.lineWidth = 0.9;
+  g.strokeStyle = 'rgba(10,12,34,.6)';
+  g.stroke();
+  g.beginPath();
+  g.moveTo(-4, -10.5);
+  g.lineTo(0, -17);
+  g.lineTo(4, -10.5);
+  g.closePath();
+  g.fillStyle = '#FF8A2E';
+  g.fill();
+  g.stroke();
+  g.fillStyle = '#1B1B3A';
+  g.beginPath();
+  g.arc(-3, -4, 1.2, 0, Math.PI * 2);
+  g.arc(3, -4, 1.2, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = 'rgba(255,255,255,.55)';
+  g.beginPath();
+  g.ellipse(-3.5, 3, 3, 2, -0.5, 0, Math.PI * 2);
+  g.fill();
+}
+
+/**
+ * A soft expanding ring for shockwaves and strikes: bright near the edge, clear in the middle.
+ *
+ * @param g - Canvas context, origin at the sprite centre.
+ * @param rgb - Ring colour as "r,g,b".
+ */
+export function paintRing(g: CanvasRenderingContext2D, rgb: string): void {
+  const radius = RING_SIZE / 2 - 2;
+  const gradient = g.createRadialGradient(0, 0, radius * 0.55, 0, 0, radius);
+  gradient.addColorStop(0, `rgba(${rgb},0)`);
+  gradient.addColorStop(0.75, `rgba(${rgb},.55)`);
+  gradient.addColorStop(0.9, `rgba(${rgb},.95)`);
+  gradient.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = gradient;
+  g.beginPath();
+  g.arc(0, 0, radius, 0, Math.PI * 2);
+  g.fill();
 }

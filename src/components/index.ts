@@ -1,1 +1,1 @@
-export { CheckIcon, GlassPanel, LaptopIcon, PauseIcon } from './common';
+export { CheckIcon, GlassPanel, ItemIcon, LaptopIcon, PauseIcon } from './common';

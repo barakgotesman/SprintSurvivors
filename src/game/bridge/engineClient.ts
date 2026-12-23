@@ -87,6 +87,15 @@ class EngineClient {
   }
 
   /**
+   * Picks a card in the Sprint Retro (the `chooseUpgrade` command).
+   *
+   * @param index - Which card, from 0 to 2.
+   */
+  public chooseUpgrade(index: number): void {
+    this.controller?.chooseUpgrade(index);
+  }
+
+  /**
    * Sends settings to the engine (the `applySettings` command). The engine never imports a store.
    *
    * @param settings - The new settings.

@@ -1,4 +1,4 @@
-import { ENEMIES, SPAWN_STAGES, WEAPONS } from '@/game/content';
+import { ENEMIES, PASSIVES, SPAWN_STAGES, WEAPONS } from '@/game/content';
 import { teammates, upgrades } from '@/strings';
 import { z } from 'zod';
 
@@ -15,26 +15,14 @@ const enemySchema = z
   })
   .strict();
 
-const levelSchema = z
-  .object({
-    cooldown: positive,
-    damage: positive,
-    count: z.number().int().min(1),
-    pierce: z.number().int().min(0),
-    speed: positive,
-    lifetime: positive,
-    radius: positive,
-    spread: z.number().min(0),
-  })
-  .strict();
+/** Every level of every weapon is a bag of positive numbers; the sim reads them by name. */
+const anyLevelSchema = z.record(z.string(), z.number().nonnegative());
 
-const weaponSchema = z
-  .object({
-    nameKey: z.string().min(1),
-    behavior: z.enum(['projectile']),
-    levels: z.array(levelSchema).min(1),
-  })
-  .strict();
+const weaponSchema = z.object({
+  nameKey: z.string().min(1),
+  behavior: z.enum(['projectile', 'orbit', 'shockwave', 'zone']),
+  levels: z.array(anyLevelSchema).min(1),
+});
 
 const stageSchema = z.object({
   fromSeconds: z.number().min(0),
@@ -74,6 +62,17 @@ function main(): number {
     errors.push(...report(`weapon ${id}`, weaponSchema.safeParse(def)));
     if (!(def.nameKey in upgrades)) {
       errors.push(`weapon ${id}: nameKey "${def.nameKey}" is missing from strings/upgrades`);
+    }
+    if (!(id in upgrades)) {
+      errors.push(`weapon ${id}: missing from strings/upgrades`);
+    }
+  }
+  for (const [id, def] of Object.entries(PASSIVES)) {
+    if (def.maxLevel < 1 || def.perLevel <= 0) {
+      errors.push(`passive ${id}: needs maxLevel >= 1 and perLevel > 0`);
+    }
+    if (!(id in upgrades)) {
+      errors.push(`passive ${id}: missing from strings/upgrades`);
     }
   }
   for (const stage of SPAWN_STAGES) {

@@ -1,5 +1,5 @@
 import { at } from '@/lib';
-import { ENEMY_DEFS, MAX_ENEMY_RADIUS, PLAYER, SCALING, SEPARATION } from '@/game/content';
+import { COMBAT, ENEMY_DEFS, MAX_ENEMY_RADIUS, PLAYER, SCALING, SEPARATION } from '@/game/content';
 import { NO_TARGET } from '../state/pools';
 import type { World } from '../state/world';
 import type { StepContext } from './context';
@@ -55,6 +55,28 @@ function separation(world: World, slot: number): void {
 }
 
 /**
+ * Moves one enemy by its chase velocity, the separation push and any knockback, then lets the
+ * knockback fade out and the orbit hit cooldown tick down.
+ *
+ * @param world - The world to update.
+ * @param slot - The enemy slot.
+ * @param vx - Chase velocity x.
+ * @param vy - Chase velocity y.
+ * @param dt - Seconds per tick.
+ */
+function moveEnemy(world: World, slot: number, vx: number, vy: number, dt: number): void {
+  const { enemies } = world;
+  const knockX = at(enemies.knockX, slot);
+  const knockY = at(enemies.knockY, slot);
+  enemies.x[slot] = at(enemies.x, slot) + (vx + at(push, 0) + knockX) * dt;
+  enemies.y[slot] = at(enemies.y, slot) + (vy + at(push, 1) + knockY) * dt;
+  // The shove fades out on its own, so a hit teammate slides a short way and then resumes.
+  const fade = Math.max(0, 1 - COMBAT.knockbackDecay * dt);
+  enemies.knockX[slot] = knockX * fade;
+  enemies.knockY[slot] = knockY * fade;
+}
+
+/**
  * Moves every enemy toward its target player, stopping at touching distance, plus separation from
  * neighbours. This is plain steering, not physics, which is what keeps 300+ enemies cheap.
  *
@@ -66,7 +88,11 @@ export function steeringSystem(world: World, ctx: StepContext): void {
   // Enemies speed up the longer the sprint runs.
   const speedScale = SCALING.speedBase + time * SCALING.speedPerSecond;
   for (let i = 0; i < enemies.highWater; i++) {
-    if (enemies.alive[i] === 0 || enemies.target[i] === NO_TARGET) {
+    if (enemies.alive[i] === 0) {
+      continue;
+    }
+    enemies.hitCooldown[i] = Math.max(0, at(enemies.hitCooldown, i) - ctx.dt);
+    if (enemies.target[i] === NO_TARGET) {
       continue;
     }
     const player = players[at(enemies.target, i)];
@@ -85,7 +111,6 @@ export function steeringSystem(world: World, ctx: StepContext): void {
       vy = dy * speed;
     }
     separation(world, i);
-    enemies.x[i] = at(enemies.x, i) + (vx + at(push, 0)) * ctx.dt;
-    enemies.y[i] = at(enemies.y, i) + (vy + at(push, 1)) * ctx.dt;
+    moveEnemy(world, i, vx, vy, ctx.dt);
   }
 }

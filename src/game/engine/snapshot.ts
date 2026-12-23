@@ -1,8 +1,11 @@
-import { RUN_SECONDS } from '@/game/content';
+import { PASSIVE_IDS, RUN_SECONDS } from '@/game/content';
 import { xpToNext } from '@/game/sim';
-import type { Outcome, World } from '@/game/sim';
+import type { Outcome, UpgradeChoice, World } from '@/game/sim';
 
-/** A weapon in the player's build, as the UI shows it. */
+/** A card offered in the Sprint Retro. */
+export type CardChoice = UpgradeChoice;
+
+/** A weapon or passive in the player's build, as the UI shows it. */
 export interface WeaponSummary {
   readonly id: string;
   readonly level: number;
@@ -28,6 +31,10 @@ export interface RunSnapshot {
   readonly enemies: number;
   readonly outcome: Outcome;
   readonly weapons: readonly WeaponSummary[];
+  /** Passives in the build (only those with a level above zero). */
+  readonly passives: readonly WeaponSummary[];
+  /** Cards on offer in the Sprint Retro. Empty while no level-up is waiting. */
+  readonly choices: readonly CardChoice[];
   readonly paused: boolean;
 }
 
@@ -64,6 +71,11 @@ export function buildSnapshot(world: World, kills: number, paused: boolean): Run
     enemies: world.enemies.count,
     outcome: world.outcome,
     weapons: (player?.weapons ?? []).map((slot) => ({ id: slot.id, level: slot.level })),
+    passives: PASSIVE_IDS.flatMap((id, index) => {
+      const level = player?.passives[index] ?? 0;
+      return level > 0 ? [{ id, level }] : [];
+    }),
+    choices: [...world.choices],
     paused,
   };
 }

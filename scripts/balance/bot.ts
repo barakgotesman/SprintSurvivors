@@ -1,5 +1,5 @@
+import type { Policy, SimCommand, UpgradeChoice } from '@/game/sim';
 import { at } from '@/lib';
-import type { Policy } from '@/game/sim';
 
 /** Teammates closer than this push the bot away. */
 const DANGER_RADIUS = 6;
@@ -11,15 +11,67 @@ const PICKUP_PULL = 0.15;
 const PUSH_SOFTENING = 0.5;
 
 /**
- * A simple bot that walks away from crowds and drifts toward nearby story points. It is not clever:
- * it exists to check that a careful player survives longer than a stationary one, and to give the
- * headless runner something to drive.
+ * How much the sensible bot likes each card: a mix of area damage, steady damage and survival.
+ * Earlier in the list is better. Unknown ids score lowest.
+ */
+const PRIORITY = [
+  'duck',
+  'cleanCode',
+  'forcePush',
+  'laptop',
+  'keyboard',
+  'stackOverflow',
+  'monitor',
+  'headphones',
+  'espresso',
+  'unitTests',
+  'standingDesk',
+  'slack',
+];
+
+/**
+ * Picks the card a sensible player would take: the most useful one on offer.
+ *
+ * @param choices - The cards on offer.
+ * @returns The index of the best card.
+ */
+function bestCard(choices: readonly UpgradeChoice[]): number {
+  let best = 0;
+  let bestRank = Infinity;
+  choices.forEach((choice, index) => {
+    const found = PRIORITY.indexOf(choice.id);
+    const rank = found < 0 ? PRIORITY.length : found;
+    if (rank < bestRank) {
+      bestRank = rank;
+      best = index;
+    }
+  });
+  return best;
+}
+
+/**
+ * The command that answers an open Sprint Retro, or nothing when no cards are on offer.
+ *
+ * @param choices - The cards on offer.
+ * @param pick - Which card to take.
+ * @returns A choose command, or an empty list.
+ */
+function chooseCommand(choices: readonly UpgradeChoice[], pick: number): readonly SimCommand[] {
+  return choices.length > 0 ? [{ type: 'chooseUpgrade', playerIndex: 0, choiceIndex: pick }] : [];
+}
+
+/**
+ * A sensible bot: it walks away from crowds, drifts toward nearby story points, and takes the most
+ * useful card at every level-up. It is not clever; it checks that a careful player can win.
  *
  * @param sim - The simulation to read.
- * @returns A move command for player 0, or nothing if that player is down.
+ * @returns A choose command while cards are on offer, otherwise a move command for player 0.
  */
-export const crowdAvoider: Policy = (sim) => {
+export const sensibleBot: Policy = (sim) => {
   const { world } = sim;
+  if (world.choices.length > 0) {
+    return chooseCommand(world.choices, bestCard(world.choices));
+  }
   const player = world.players[0];
   if (!player?.alive) {
     return [];
@@ -58,3 +110,11 @@ export const crowdAvoider: Policy = (sim) => {
   }
   return [{ type: 'setIntent', playerIndex: 0, x: fx / length, y: fy / length }];
 };
+
+/**
+ * A careless player: never moves and always takes the first card offered.
+ *
+ * @param sim - The simulation to read.
+ * @returns A choose command while cards are on offer, otherwise nothing.
+ */
+export const carelessBot: Policy = (sim) => chooseCommand(sim.world.choices, 0);

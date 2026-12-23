@@ -5,10 +5,10 @@ import type { EnemyDef } from './types';
  * Player speed is 7 units/s, so even the fastest teammate can be outrun.
  */
 export const ENEMIES = {
-  junior: { nameKey: 'junior', hp: 30, speed: 2.6, radius: 0.5, contactDamage: 5, points: 1 },
-  pm: { nameKey: 'pm', hp: 30, speed: 3.6, radius: 0.45, contactDamage: 6, points: 1 },
+  junior: { nameKey: 'junior', hp: 24, speed: 2.6, radius: 0.5, contactDamage: 5, points: 1 },
+  pm: { nameKey: 'pm', hp: 24, speed: 3.6, radius: 0.45, contactDamage: 6, points: 1 },
   sales: { nameKey: 'sales', hp: 15, speed: 5.2, radius: 0.35, contactDamage: 5, points: 1 },
-  manager: { nameKey: 'manager', hp: 140, speed: 1.6, radius: 0.85, contactDamage: 12, points: 3 },
+  manager: { nameKey: 'manager', hp: 110, speed: 1.6, radius: 0.85, contactDamage: 12, points: 3 },
 } as const satisfies Record<string, EnemyDef>;
 
 /** Id of a teammate type, derived from the data so a new entry gets a type for free. */

@@ -1,4 +1,5 @@
 import { TICK_DT } from '@/game/content';
+import { applyChoiceCommands } from './choices';
 import type { SimCommand } from './commands';
 import type { SimEvent } from './events';
 import { nullPhysics } from './nullPhysics';
@@ -46,6 +47,11 @@ export function step(
   const { world } = sim;
   world.events.length = 0;
   if (world.outcome !== 'running') {
+    return world.events;
+  }
+  if (world.choices.length > 0) {
+    // The Sprint Retro is open: the world holds still until a card is picked.
+    applyChoiceCommands(world, commands);
     return world.events;
   }
   const ctx = { dt, commands, physics: sim.physics };

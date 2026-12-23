@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
-import { CheckIcon, GlassPanel, LaptopIcon, PauseIcon } from '@/components';
+import { CheckIcon, GlassPanel, ItemIcon, PauseIcon } from '@/components';
 import { engine, useRun } from '@/game/bridge';
+import type { BuildWeapon } from '@/game/bridge';
 import { ui } from '@/strings';
 import { formatClock, fraction } from './format';
 
@@ -52,6 +53,33 @@ function XpBar({ amount }: { readonly amount: number }): ReactElement {
 }
 
 /**
+ * A row of build slots: one icon per weapon or passive, with a small level badge above level 1.
+ *
+ * @param props - The row's props.
+ * @param props.items - The weapons or passives to show.
+ * @returns The row, or nothing when empty.
+ */
+function BuildRow({ items }: { readonly items: readonly BuildWeapon[] }): ReactElement | null {
+  if (items.length === 0) {
+    return null;
+  }
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {items.map((item) => (
+        <GlassPanel key={item.id} className="relative grid h-10 w-10 place-items-center">
+          <ItemIcon id={item.id} className="h-6 w-6 drop-shadow-[0_2px_2px_rgba(0,0,0,0.5)]" />
+          {item.level > 1 && (
+            <span className="absolute -right-1 -bottom-1.5 rounded-lg bg-gradient-to-b from-gold-light to-gold px-1.5 pt-0.5 pb-px font-display text-[11px] leading-none text-gold-ink shadow-[0_2px_3px_rgba(0,0,0,0.4)]">
+              Lv{item.level}
+            </span>
+          )}
+        </GlassPanel>
+      ))}
+    </div>
+  );
+}
+
+/**
  * The in-run heads-up display: level and story points, pause, tasks closed, the sprint clock and
  * the build. It reads the ten-per-second snapshot, never the simulation. The HP capsule is drawn
  * under the player in the canvas.
@@ -85,20 +113,9 @@ export function Hud(): ReactElement | null {
           {snapshot.kills}
         </span>
       </GlassPanel>
-      <div className="mt-2 flex gap-1.5" aria-label="Your setup">
-        {snapshot.weapons.map((weapon) => (
-          <GlassPanel
-            key={weapon.id}
-            className="relative grid h-[46px] w-[46px] place-items-center"
-          >
-            <LaptopIcon className="h-[30px] w-[30px] drop-shadow-[0_2px_2px_rgba(0,0,0,0.5)]" />
-            {weapon.level > 1 && (
-              <span className="absolute -right-1 -bottom-1.5 rounded-lg bg-gradient-to-b from-gold-light to-gold px-1.5 pt-0.5 pb-px font-display text-[11px] leading-none text-gold-ink shadow-[0_2px_3px_rgba(0,0,0,0.4)]">
-                Lv{weapon.level}
-              </span>
-            )}
-          </GlassPanel>
-        ))}
+      <div className="mt-2 flex flex-col gap-1.5" aria-label="Your setup">
+        <BuildRow items={snapshot.weapons} />
+        <BuildRow items={snapshot.passives} />
       </div>
       <div
         className="absolute top-[calc(env(safe-area-inset-top)+58px)] left-1/2 -translate-x-1/2 font-display text-[42px] leading-none tracking-wide text-white [paint-order:stroke_fill] [-webkit-text-stroke:5px_#151A44] [text-shadow:0_3px_0_rgba(0,0,0,0.35)]"

@@ -10,16 +10,20 @@ import {
   BIT_SIZE,
   CODE_GLYPHS,
   GEM_SIZE,
+  DUCK_SIZE,
   GLYPH_SIZE,
   HP_BAR_SIZE,
   PUFF_SIZE,
+  RING_SIZE,
   SHADOW_SIZE,
   paintBit,
+  paintDuck,
   paintGem,
   paintGlyph,
   paintHpBack,
   paintHpFill,
   paintPuff,
+  paintRing,
   paintShadow,
 } from './effects';
 import { FLOOR_TEXTURE_SIZE, PROP_PAINTERS, PROP_SIZES, paintFloorTexture } from './environment';
@@ -164,6 +168,25 @@ function effectRequests(): SpriteRequest[] {
     { key: 'puff', width: PUFF_SIZE, height: PUFF_SIZE, rotation: 0, paint: paintPuff },
     { key: 'shadow', width: SHADOW_SIZE, height: SHADOW_SIZE, rotation: 0, paint: paintShadow },
     { key: 'bit', width: BIT_SIZE.w, height: BIT_SIZE.h, rotation: 0, paint: paintBit },
+    { key: 'duck', width: DUCK_SIZE, height: DUCK_SIZE, rotation: 0, paint: paintDuck },
+    {
+      key: 'ring:blue',
+      width: RING_SIZE,
+      height: RING_SIZE,
+      rotation: 0,
+      paint: (g) => {
+        paintRing(g, '120,220,255');
+      },
+    },
+    {
+      key: 'ring:orange',
+      width: RING_SIZE,
+      height: RING_SIZE,
+      rotation: 0,
+      paint: (g) => {
+        paintRing(g, '255,150,60');
+      },
+    },
     { key: 'hp:back', ...hp, paint: paintHpBack },
     {
       key: 'hp:fill',

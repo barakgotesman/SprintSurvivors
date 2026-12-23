@@ -23,3 +23,21 @@
     @apply outline-2 outline-offset-2 outline-gold-light;
   }
 }
+
+/* The Sprint Retro sheet slides up with an exponential ease-out; reduced motion skips it. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* While one Retro card is hovered or focused, the others step back. */
+.retro-cards:has(.retro-card:hover) .retro-card:not(:hover),
+.retro-cards:has(.retro-card:focus-visible) .retro-card:not(:focus-visible) {
+  opacity: 0.6;
+}

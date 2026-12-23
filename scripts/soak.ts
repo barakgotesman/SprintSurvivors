@@ -1,6 +1,6 @@
 import { CAPACITY, RUN_SECONDS, SIM_HZ } from '@/game/content';
 import { circlePolicy, runHeadless } from '@/game/sim';
-import type { HeadlessResult, Sim } from '@/game/sim';
+import type { HeadlessResult, Policy } from '@/game/sim';
 import { hasNonFinite } from '@/lib';
 
 /** Seeds to simulate. Each is a full 180 second sprint. */
@@ -12,17 +12,21 @@ const MAX_SECONDS_PER_SPRINT = 10;
 const MS_PER_SECOND = 1000;
 
 /**
- * Makes the first player effectively immortal.
+ * The circling policy with an immortal player. HP is topped up before every tick rather than set
+ * once, because picking Espresso at a level-up clamps HP back to a normal maximum.
  *
- * @param sim - The fresh simulation to change.
+ * @param sim - The simulation being played.
+ * @param tick - Ticks run so far.
+ * @returns The circling policy's commands.
  */
-function makeImmortal(sim: Sim): void {
+const immortalCircle: Policy = (sim, tick) => {
   const player = sim.world.players[0];
   if (player) {
     player.hp = GOD_HP;
     player.maxHp = GOD_HP;
   }
-}
+  return circlePolicy(sim, tick);
+};
 
 /**
  * Plays one full sprint with an immortal, circling player.
@@ -32,13 +36,7 @@ function makeImmortal(sim: Sim): void {
  */
 function play(seed: number): HeadlessResult {
   const ticks = RUN_SECONDS * SIM_HZ;
-  return runHeadless({
-    seed,
-    ticks,
-    checkpoints: [ticks],
-    policy: circlePolicy,
-    setup: makeImmortal,
-  });
+  return runHeadless({ seed, ticks, checkpoints: [ticks], policy: immortalCircle });
 }
 
 /**

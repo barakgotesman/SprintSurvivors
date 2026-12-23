@@ -13,6 +13,9 @@ export interface FrameTable {
   readonly puff: Frame;
   readonly shadow: Frame;
   readonly bit: Frame;
+  readonly duck: Frame;
+  readonly ringBlue: Frame;
+  readonly ringOrange: Frame;
   readonly hpBack: Frame;
   readonly hpFill: Frame;
   readonly hpLow: Frame;
@@ -58,6 +61,9 @@ export function resolveFrames(atlas: SpriteAtlas): FrameTable {
     puff: need(atlas, 'puff'),
     shadow: need(atlas, 'shadow'),
     bit: need(atlas, 'bit'),
+    duck: need(atlas, 'duck'),
+    ringBlue: need(atlas, 'ring:blue'),
+    ringOrange: need(atlas, 'ring:orange'),
     hpBack: need(atlas, 'hp:back'),
     hpFill: need(atlas, 'hp:fill'),
     hpLow: need(atlas, 'hp:low'),

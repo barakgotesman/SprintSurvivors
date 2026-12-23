@@ -3,6 +3,7 @@ export { useRun } from './runStore';
 export type { RunView } from './runStore';
 export type {
   BuildWeapon,
+  Card,
   EngineSettings,
   JoystickState,
   RunConfig,

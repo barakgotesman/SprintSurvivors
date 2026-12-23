@@ -20,6 +20,15 @@ const run = {
   backToMenu: 'Back to menu',
 } as const;
 
+/** Sprint Retro (level-up) copy. */
+const retro = {
+  title: 'Sprint Retro',
+  subtitle: 'Pick one improvement',
+  isNew: 'NEW',
+  keysHint: 'Press 1, 2 or 3',
+  level: 'Level',
+} as const;
+
 /** Results screen copy. */
 const results = {
   won: 'Sprint survived!',
@@ -42,4 +51,4 @@ const errors = {
 } as const;
 
 /** All user-facing UI text, kept in one module so localization stays possible later. */
-export const ui = { menu, run, results, errors } as const;
+export const ui = { menu, run, retro, results, errors } as const;

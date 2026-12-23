@@ -15,8 +15,12 @@ function hashPlayers(start: number, world: World): number {
     h = hashFloat(hashFloat(h, player.x), player.y);
     h = hashFloat(hashFloat(h, player.hp), player.invuln);
     for (const slot of player.weapons) {
-      h = hashFloat(hashWord(h, slot.level), slot.cooldown);
+      h = hashFloat(hashFloat(hashWord(h, slot.level), slot.cooldown), slot.phase);
     }
+    for (const level of player.passives) {
+      h = hashWord(h, level);
+    }
+    h = hashWord(h, player.shield);
   }
   return h;
 }
@@ -70,6 +74,7 @@ export function stateHash(world: World): number {
   h = hashWord(h, world.rng.state);
   h = hashFloat(hashFloat(h, world.xp), world.level);
   h = hashWord(h, world.surgesFired);
+  h = hashWord(hashWord(h, world.pendingLevels), world.choices.length);
   h = hashWord(h, world.outcome === 'running' ? 0 : 1);
   return hashPools(hashPlayers(h, world), world);
 }
