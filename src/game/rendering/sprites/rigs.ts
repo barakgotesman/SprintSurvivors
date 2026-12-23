@@ -17,6 +17,8 @@ import { HEAD_RADIUS, paintHead } from './head';
 import type { HeadStyle } from './head';
 import type { Shades } from './paint';
 import { SKIN } from './paint';
+import { DESK_GEAR, HEAD_GEAR, OVERLAY_GEAR, UNDER_DESK_GEAR } from './gear';
+import { part } from './part';
 import type { PartDef, RigDef } from './rig';
 
 /** Everything that makes one character look different from another. */
@@ -26,54 +28,12 @@ interface PersonStyle extends HeadStyle, BodyStyle {
   readonly backpack?: Shades;
 }
 
-/** What it takes to describe one part; the rest defaults to "does not move". */
-interface PartSpec {
-  readonly key: string;
-  readonly w: number;
-  readonly h: number;
-  /** Where the joint sits on the character, relative to the feet (y is negative above the ground). */
-  readonly x: number;
-  readonly y: number;
-  readonly paint: (g: CanvasRenderingContext2D) => void;
-  /** Joint position relative to the sprite centre. */
-  readonly pivotY?: number;
-  readonly swing?: number;
-  readonly phase?: 0 | 1;
-  readonly bob?: number;
-  readonly wobble?: number;
-}
-
 /** Walk-cycle swing of the legs, in radians. */
 const LEG_SWING = 0.55;
+/** Head size relative to the body: closer to real proportions than a big-headed cartoon. */
+const HEAD_SCALE = 0.8;
 /** How high the torso and head rise on each step, in design units. */
 const BODY_BOB = 2.4;
-
-/**
- * Builds a part at the character's overall scale.
- *
- * @param k - Size multiplier.
- * @param spec - The part, in unscaled design units.
- * @returns The part definition.
- */
-function part(k: number, spec: PartSpec): PartDef {
-  return {
-    key: spec.key,
-    w: spec.w * k,
-    h: spec.h * k,
-    pivotX: 0,
-    pivotY: (spec.pivotY ?? 0) * k,
-    x: spec.x * k,
-    y: spec.y * k,
-    swing: spec.swing ?? 0,
-    phase: spec.phase ?? 0,
-    bob: (spec.bob ?? 0) * k,
-    wobble: spec.wobble ?? 0,
-    paint: (g) => {
-      g.scale(k, k);
-      spec.paint(g);
-    },
-  };
-}
 
 /**
  * The two legs: they swing against each other around the hips as the character walks.
@@ -134,13 +94,15 @@ function head(k: number, style: HeadStyle, wobble = 0): PartDef {
     key: 'head',
     w: 46,
     h: 46,
-    pivotY: 12,
+    pivotY: 10,
     x: 0,
-    y: -26,
+    y: -25,
     swing: 0.07,
     bob: BODY_BOB * 1.5,
     wobble,
     paint: (g) => {
+      // A head at natural proportions (smaller than the toy-like version) sits better on the body.
+      g.scale(HEAD_SCALE, HEAD_SCALE);
       paintHead(g, style);
     },
   });
@@ -229,7 +191,19 @@ function playerRig(s: PersonStyle): RigDef {
   });
   return {
     key: 'player',
-    parts: [...legs(k, s), torso(k, s), ...arms, head(k, s, 0.04), desk],
+    // Back to front. Gear is gated by the player's passives (see PartDef.gear), so every upgrade
+    // adds something to look at without changing how the character is built.
+    parts: [
+      ...legs(k, s),
+      torso(k, s),
+      ...arms,
+      head(k, s, 0.04),
+      ...HEAD_GEAR.map((spec) => part(k, spec)),
+      ...UNDER_DESK_GEAR.map((spec) => part(k, spec)),
+      desk,
+      ...DESK_GEAR.map((spec) => part(k, spec)),
+      ...OVERLAY_GEAR.map((spec) => part(k, spec)),
+    ],
     width: 56 * k,
     height: 58 * k,
   };
@@ -298,7 +272,6 @@ const PLAYER_STYLE: PersonStyle = {
   shoes: ['#FFFFFF', '#DDE2FA', '#A3ABD6'],
   trim: '#FFFFFF',
   hoodie: true,
-  headphones: true,
 };
 
 /**

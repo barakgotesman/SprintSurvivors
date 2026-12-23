@@ -7,7 +7,6 @@ import {
   InstancedBufferAttribute,
   InstancedBufferGeometry,
   LinearFilter,
-  LinearMipmapLinearFilter,
   Mesh,
   NoColorSpace,
   OneFactor,
@@ -63,7 +62,9 @@ const UV_SIZE = 4;
 const PARAMS_SIZE = 3;
 
 /**
- * Makes the shared atlas texture: premultiplied, mipmapped and unflipped so (0, 0) is the top-left.
+ * Makes the shared atlas texture: premultiplied, unflipped so (0, 0) is the top-left, and filtered
+ * with plain bilinear. Mipmaps are off on purpose: sprites are baked within about 1.3x of their
+ * on-screen size, and blending two mip levels at that ratio is what made everything look soft.
  *
  * @param canvas - The atlas canvas.
  * @returns A texture ready to share between every layer.
@@ -72,8 +73,8 @@ export function createAtlasTexture(canvas: HTMLCanvasElement): CanvasTexture {
   const texture = new CanvasTexture(canvas);
   texture.flipY = false;
   texture.premultiplyAlpha = true;
-  texture.generateMipmaps = true;
-  texture.minFilter = LinearMipmapLinearFilter;
+  texture.generateMipmaps = false;
+  texture.minFilter = LinearFilter;
   texture.magFilter = LinearFilter;
   texture.colorSpace = NoColorSpace;
   texture.needsUpdate = true;

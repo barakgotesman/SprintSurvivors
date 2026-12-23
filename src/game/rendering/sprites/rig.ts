@@ -7,6 +7,8 @@
  * the right, y DOWN (so parts above the ground have negative y).
  */
 
+import type { PassiveId } from '@/game/content';
+
 /** How one part of a character is built and how it moves while walking. */
 export interface PartDef {
   /** Unique within the rig; also the sprite's atlas key suffix. */
@@ -28,6 +30,8 @@ export interface PartDef {
   readonly bob: number;
   /** Extra sideways wobble at rest or while pestering, in radians (the flapping task card). */
   readonly wobble: number;
+  /** When set, the part is only drawn once the player's passive reaches this level. */
+  readonly gear?: { readonly id: PassiveId; readonly minLevel: number };
   /** Paints the part into a canvas whose origin is the sprite's centre. */
   readonly paint: (g: CanvasRenderingContext2D) => void;
 }

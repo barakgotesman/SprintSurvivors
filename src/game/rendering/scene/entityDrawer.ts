@@ -6,7 +6,7 @@ import { SpriteLayer } from '../instancing/spriteLayer';
 import { FloatingNumbers } from '../vfx/numbers';
 import { ParticlePool } from '../vfx/particles';
 import { interpolate } from './camera';
-import { CharacterBatch, MAX_CHARACTERS, MAX_PARTS } from './characterBatch';
+import { CHARACTER_SPRITES, CharacterBatch, MAX_CHARACTERS } from './characterBatch';
 import type { FrameTable } from './frames';
 import { forEachProp } from './props';
 
@@ -91,7 +91,7 @@ export class EntityDrawer {
     this.props = new SpriteLayer(MAX_PROPS, texture, LAYER_ORDER.props);
     this.shadows = new SpriteLayer(MAX_CHARACTERS, texture, LAYER_ORDER.shadows);
     this.pickups = new SpriteLayer(CAPACITY.pickups, texture, LAYER_ORDER.pickups);
-    this.characters = new SpriteLayer(MAX_CHARACTERS * MAX_PARTS, texture, LAYER_ORDER.characters);
+    this.characters = new SpriteLayer(CHARACTER_SPRITES, texture, LAYER_ORDER.characters);
     this.projectiles = new SpriteLayer(
       CAPACITY.projectiles * (1 + TRAIL_COPIES),
       texture,

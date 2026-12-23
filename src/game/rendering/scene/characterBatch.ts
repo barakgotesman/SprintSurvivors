@@ -1,10 +1,10 @@
-import { CAPACITY, ENEMY_DEFS, ENEMY_IDS, TICK_DT, WEAPONS } from '@/game/content';
+import { CAPACITY, ENEMY_DEFS, ENEMY_IDS, PASSIVE_IDS, TICK_DT, WEAPONS } from '@/game/content';
 import { orbitBodyPosition } from '@/game/sim';
 import type { World } from '@/game/sim';
 import { at } from '@/lib';
 import type { SpriteLayer } from '../instancing/spriteLayer';
 import { DESIGN_UNITS_PER_WORLD_UNIT, posePart } from '../sprites';
-import type { Frame, Motion, PartPose } from '../sprites';
+import type { Frame, Motion, PartDef, PartPose } from '../sprites';
 import { interpolate } from './camera';
 import type { FrameTable, RigFrames } from './frames';
 import { sortByKey } from './sort';
@@ -14,8 +14,15 @@ const MAX_PLAYERS = 2;
 const MAX_ORBIT_BODIES = 12;
 /** Most characters drawn at once: teammates, players and orbiting ducks. */
 export const MAX_CHARACTERS = CAPACITY.enemies + MAX_PLAYERS + MAX_ORBIT_BODIES;
-/** Most sprites one character puppet is made of (legs, pack, torso, card, head, arms, desk). */
-export const MAX_PARTS = 8;
+/** Most sprites a teammate puppet is made of (legs, pack, torso, card, head). */
+export const MAX_TEAMMATE_PARTS = 8;
+/** Most sprites the player puppet is made of: the body plus every upgrade shown on the desk. */
+export const MAX_PLAYER_PARTS = 24;
+/** Capacity of the character sprite layer. */
+export const CHARACTER_SPRITES =
+  CAPACITY.enemies * MAX_TEAMMATE_PARTS + MAX_PLAYERS * MAX_PLAYER_PARTS + MAX_ORBIT_BODIES;
+/** Position of each passive in `PlayerState.passives`, for looking up gear levels by id. */
+const PASSIVE_INDEX: ReadonlyMap<string, number> = new Map(PASSIVE_IDS.map((id, i) => [id, i]));
 
 /** Seconds a teammate flashes white (and pops bigger) after being hit. */
 const FLASH_SECONDS = 0.08;
@@ -70,6 +77,8 @@ export class CharacterBatch {
   private readonly itemFlash = new Float32Array(MAX_CHARACTERS);
   private readonly itemScale = new Float32Array(MAX_CHARACTERS);
   private readonly itemFacing = new Float32Array(MAX_CHARACTERS);
+  /** Each item's passive levels, MAX_CHARACTERS rows of one slot per passive (players only). */
+  private readonly itemGear = new Uint8Array(MAX_CHARACTERS * PASSIVE_IDS.length);
   private readonly itemPhase = new Float32Array(MAX_CHARACTERS);
   private readonly itemWalk = new Float32Array(MAX_CHARACTERS);
   private readonly itemPester = new Float32Array(MAX_CHARACTERS);
@@ -260,7 +269,7 @@ export class CharacterBatch {
     for (let i = 0; i < rig.def.parts.length; i++) {
       const part = rig.def.parts[i];
       const frame = rig.frames[i];
-      if (!part || !frame) {
+      if (!part || !frame || !this.isWorn(n, part)) {
         continue;
       }
       posePart(part, this.motion, this.pose);
@@ -275,6 +284,22 @@ export class CharacterBatch {
         flash,
       );
     }
+  }
+
+  /**
+   * Whether a part is visible right now: ordinary parts always are, gear only once the player's
+   * matching passive has reached the level it shows at.
+   *
+   * @param n - The item index.
+   * @param part - The part.
+   * @returns True when the part should be drawn.
+   */
+  private isWorn(n: number, part: PartDef): boolean {
+    if (!part.gear) {
+      return true;
+    }
+    const slot = PASSIVE_INDEX.get(part.gear.id) ?? 0;
+    return at(this.itemGear, n * PASSIVE_IDS.length + slot) >= part.gear.minLevel;
   }
 
   /**
@@ -362,6 +387,9 @@ export class CharacterBatch {
       this.itemPhase[n] = this.playerStride;
       this.itemWalk[n] = this.playerWalk;
       this.itemPester[n] = 0;
+      for (let i = 0; i < PASSIVE_IDS.length; i++) {
+        this.itemGear[n * PASSIVE_IDS.length + i] = player.passives[i] ?? 0;
+      }
       this.order[n] = n;
       n++;
     }

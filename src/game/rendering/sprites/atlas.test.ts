@@ -1,4 +1,4 @@
-import { ENEMY_IDS } from '@/game/content';
+import { ENEMY_IDS, PASSIVE_IDS } from '@/game/content';
 import { describe, expect, it } from 'vitest';
 import { chooseBakeSettings, partKey } from './atlas';
 import { RIGS } from './rigs';
@@ -28,7 +28,14 @@ describe('RIGS', () => {
 
   it('keeps every rig within the number of sprites the layer allows per character', () => {
     for (const rig of Object.values(RIGS)) {
-      expect(rig.parts.length, rig.key).toBeLessThanOrEqual(8);
+      expect(rig.parts.length, rig.key).toBeLessThanOrEqual(rig.key === 'player' ? 24 : 8);
+    }
+  });
+
+  it('shows a visible upgrade for every passive the player can take', () => {
+    const shown = new Set(RIGS.player?.parts.flatMap((p) => (p.gear ? [p.gear.id] : [])));
+    for (const id of PASSIVE_IDS) {
+      expect(shown.has(id), id).toBe(true);
     }
   });
 

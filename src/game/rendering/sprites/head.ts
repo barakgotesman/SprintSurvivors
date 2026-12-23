@@ -31,61 +31,67 @@ function paintHairBack(g: CanvasRenderingContext2D, style: HeadStyle): void {
 }
 
 /**
- * The face: big shiny eyes, brows, a small mouth, a nose dot and rosy cheeks.
+ * The face, kept natural: small almond eyes with an iris and a catch-light, thin brows, a soft nose
+ * shadow and a relaxed mouth. No blush and no oversized eyes, so people read as people, not toys.
  *
  * @param g - Canvas context, origin at the head centre.
  * @param style - The character's head style.
  */
 function paintFace(g: CanvasRenderingContext2D, style: HeadStyle): void {
-  g.fillStyle = 'rgba(255,110,120,.28)';
   for (const side of [-1, 1]) {
+    // Eye white: a flattened almond, then the iris and pupil, then a tiny highlight.
+    g.fillStyle = '#F4F1EC';
     g.beginPath();
-    g.ellipse(side * 9, 6, 3.2, 2.2, 0, 0, Math.PI * 2);
+    g.ellipse(side * 5.4, 1.5, 3.1, 2.1, 0, 0, Math.PI * 2);
     g.fill();
-  }
-  for (const side of [-1, 1]) {
-    g.fillStyle = '#FFFFFF';
+    g.fillStyle = '#4A3526';
     g.beginPath();
-    g.ellipse(side * 5.6, 1, 3.7, 4.6, 0, 0, Math.PI * 2);
+    g.arc(side * 5.4, 1.6, 1.55, 0, Math.PI * 2);
     g.fill();
-    g.strokeStyle = 'rgba(10,12,34,.45)';
-    g.lineWidth = 0.7;
+    g.fillStyle = '#120D0B';
+    g.beginPath();
+    g.arc(side * 5.4, 1.6, 0.8, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = 'rgba(255,255,255,.9)';
+    g.beginPath();
+    g.arc(side * 4.9, 1, 0.45, 0, Math.PI * 2);
+    g.fill();
+    // Upper lid line gives the eye weight.
+    g.strokeStyle = 'rgba(40,24,18,.8)';
+    g.lineWidth = 0.9;
+    g.beginPath();
+    g.ellipse(side * 5.4, 1.5, 3.1, 2.1, 0, Math.PI * 1.05, Math.PI * 1.95);
     g.stroke();
-    g.fillStyle = '#1B1F4A';
-    g.beginPath();
-    g.ellipse(side * 5.6, 1.8, 2.5, 3.2, 0, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = '#FFFFFF';
-    g.beginPath();
-    g.arc(side * 4.8, 0.2, 1.1, 0, Math.PI * 2);
-    g.fill();
   }
-  g.strokeStyle = '#3A2A24';
-  g.lineWidth = 1.5;
+  g.strokeStyle = style.hair[2];
+  g.lineWidth = 1.2;
   g.lineCap = 'round';
   for (const side of [-1, 1]) {
-    const inner = style.angry ? -3.5 : -8.5;
-    const outer = style.angry ? -8.5 : -5.5;
+    const inner = style.angry ? -2.2 : -3.6;
+    const outer = style.angry ? -5.2 : -4.4;
     g.beginPath();
-    g.moveTo(side * 2.2, inner);
-    g.lineTo(side * 9, outer);
+    g.moveTo(side * 2.6, inner);
+    g.lineTo(side * 8.4, outer);
     g.stroke();
   }
+  // Nose: a soft shadow on one side and a small tip, instead of a dot.
+  g.strokeStyle = 'rgba(120,64,44,.55)';
+  g.lineWidth = 0.9;
+  g.beginPath();
+  g.moveTo(1, 2.5);
+  g.quadraticCurveTo(2.2, 6, 0.2, 6.6);
+  g.stroke();
   g.strokeStyle = '#7A3A2A';
-  g.lineWidth = 1.3;
+  g.lineWidth = 1.1;
   g.beginPath();
   if (style.angry) {
-    g.moveTo(-3.5, 9.5);
-    g.lineTo(3.5, 9.5);
+    g.moveTo(-3.4, 10.4);
+    g.lineTo(3.4, 10);
   } else {
-    g.moveTo(-3, 9);
-    g.quadraticCurveTo(0, 11.5, 3, 9);
+    g.moveTo(-3, 10);
+    g.quadraticCurveTo(0, 11.3, 3, 10);
   }
   g.stroke();
-  g.fillStyle = 'rgba(160,80,60,.5)';
-  g.beginPath();
-  g.arc(0, 5.5, 0.9, 0, Math.PI * 2);
-  g.fill();
 }
 
 /**
@@ -125,6 +131,24 @@ function paintHairFront(g: CanvasRenderingContext2D, style: HeadStyle): void {
 }
 
 /**
+ * Over-ear headphones: a band over the head and a glowing cup on each ear.
+ *
+ * @param g - Canvas context, origin at the head centre.
+ */
+export function paintHeadphones(g: CanvasRenderingContext2D): void {
+  g.strokeStyle = '#F4F6FF';
+  g.lineWidth = 3.6;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.arc(0, -1, HEAD_RADIUS + 1.5, Math.PI * 1.06, Math.PI * 1.94);
+  g.stroke();
+  for (const side of [-1, 1]) {
+    blob(g, side * (HEAD_RADIUS + 1), 1, 4, 6, ['#FFFFFF', '#DDE2FA', '#A3ABD6'], 0.9);
+    blob(g, side * (HEAD_RADIUS + 1), 1, 2, 3.4, ['#9BF5FF', '#38E1FF', '#1FA9E8'], 0);
+  }
+}
+
+/**
  * Glasses or headphones, if the character has them.
  *
  * @param g - Canvas context, origin at the head centre.
@@ -145,22 +169,13 @@ function paintGear(g: CanvasRenderingContext2D, style: HeadStyle): void {
     g.stroke();
   }
   if (style.headphones) {
-    g.strokeStyle = '#F4F6FF';
-    g.lineWidth = 3.6;
-    g.lineCap = 'round';
-    g.beginPath();
-    g.arc(0, -1, HEAD_RADIUS + 1.5, Math.PI * 1.06, Math.PI * 1.94);
-    g.stroke();
-    for (const side of [-1, 1]) {
-      blob(g, side * (HEAD_RADIUS + 1), 1, 4, 6, ['#FFFFFF', '#DDE2FA', '#A3ABD6'], 0.9);
-      blob(g, side * (HEAD_RADIUS + 1), 1, 2, 3.4, ['#9BF5FF', '#38E1FF', '#1FA9E8'], 0);
-    }
+    paintHeadphones(g);
   }
 }
 
 /**
- * Paints a character's head: a big round face with ears, hair and a little gear. Heads are the
- * main way to tell characters apart, and the big eyes give each one a personality.
+ * Paints a character's head: a face with ears, hair and a little gear. Heads are the main way
+ * to tell characters apart.
  *
  * @param g - Canvas context, origin at the head centre, y down.
  * @param style - The character's head style.
